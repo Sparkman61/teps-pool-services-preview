@@ -413,6 +413,20 @@ for fname in HTML_FILES:
         ok(f"{fname}: all images have non-empty alt text")
 
 
+# ── 21. Verified source image is present in the homepage hero ─────────────────
+print("\n[21] Homepage hero image")
+hero_match = re.search(
+    r'<section class="hero">.*?<figure class="hero-media">.*?'
+    r'<img[^>]+src="assets/gallery_hero_3\.jpg"[^>]+alt="([^"]+)"',
+    index_html,
+    re.DOTALL | re.IGNORECASE,
+)
+if hero_match and hero_match.group(1).strip():
+    ok("index.html: verified gallery image appears in hero with alt text")
+else:
+    fail("index.html: verified gallery hero image missing or lacks alt text")
+
+
 # ── Summary ───────────────────────────────────────────────────────────────────
 print("\n" + "=" * 60)
 print(f"RESULTS: {len(PASSES)} passed, {len(FAILURES)} failed")

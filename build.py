@@ -239,7 +239,14 @@ body {{
   background: linear-gradient(135deg, var(--accent) 0%, #2e3650 100%);
   color: #fff;
   padding: 4rem 1.25rem;
-  text-align: center;
+}}
+.hero-inner {{
+  max-width: 1140px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr);
+  gap: 2.5rem;
+  align-items: center;
 }}
 .hero h1 {{
   font-size: clamp(1.8rem, 5vw, 3rem);
@@ -248,8 +255,16 @@ body {{
 }}
 .hero p {{
   font-size: clamp(1rem, 2.5vw, 1.25rem);
-  max-width: 640px; margin: 0 auto 2rem;
+  max-width: 640px; margin: 0 0 2rem;
   opacity: .92;
+}}
+.hero-media {{ margin: 0; }}
+.hero-media img {{
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: calc(var(--radius) * 1.5);
+  box-shadow: 0 20px 45px rgba(0,0,0,.3);
 }}
 .btn {{
   display: inline-block;
@@ -498,6 +513,10 @@ body {{
 }}
 
 /* ── Responsive ── */
+@media (max-width: 800px) {{
+  .hero-inner {{ grid-template-columns: 1fr; }}
+  .hero-media {{ max-width: 620px; width: 100%; }}
+}}
 @media (max-width: 640px) {{
   .site-header {{ flex-direction: column; align-items: flex-start; }}
   .header-contact {{ text-align: left; }}
@@ -659,15 +678,24 @@ def build_index() -> str:
   <main id="main-content">
     <!-- Hero -->
     <section class="hero">
-      <div class="rating-badge">
-        <span class="stars">{stars(5)}</span>
-        <span>{RATING} rating &bull; {REVIEW_CNT}+ Google reviews</span>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="rating-badge">
+            <span class="stars">{stars(5)}</span>
+            <span>{RATING} rating &bull; {REVIEW_CNT}+ Google reviews</span>
+          </div>
+          <h1>Fort Lauderdale&rsquo;s Trusted Pool Service Experts</h1>
+          <p>Professional weekly cleaning, full remodeling, and expert repairs &mdash;
+             serving South Florida since 1989.</p>
+          <a href="#services" class="btn btn-primary">Our Services</a>
+          <a href="#contact" class="btn btn-outline">Get a Free Estimate</a>
+        </div>
+        <figure class="hero-media">
+          <img src="assets/gallery_hero_3.jpg"
+               alt="Completed residential pool project by Tep's Pool Services"
+               width="500" height="375">
+        </figure>
       </div>
-      <h1>Fort Lauderdale&rsquo;s Trusted Pool Service Experts</h1>
-      <p>Professional weekly cleaning, full remodeling, and expert repairs &mdash;
-         serving South Florida since 1989.</p>
-      <a href="#services" class="btn btn-primary">Our Services</a>
-      <a href="#contact" class="btn btn-outline">Get a Free Estimate</a>
     </section>
 
     <!-- Services -->
