@@ -1,0 +1,1188 @@
+#!/usr/bin/env python3
+"""
+Stage 2 static-site builder for Tep's Pool Services.
+Source of truth: ~/pitch-pipeline/01_scraped/teps-pool-services.json
+All copy and assets are from the Stage 1 JSON and verified asset directory only.
+"""
+
+import json
+import shutil
+from pathlib import Path
+
+# ── Paths ────────────────────────────────────────────────────────────────────
+REPO_ROOT   = Path(__file__).parent
+SRC_ASSETS  = Path.home() / "pitch-pipeline/01_scraped/teps-pool-services-assets"
+JSON_FILE   = Path.home() / "pitch-pipeline/01_scraped/teps-pool-services.json"
+PUBLIC      = REPO_ROOT / "public"
+
+# ── Source data ──────────────────────────────────────────────────────────────
+data = json.loads(JSON_FILE.read_text())
+
+BUSINESS    = data["business_name"]          # "Tep's Pool Services"
+PHONE       = data["phone"]                  # "(954) 527-1946"
+EMAIL       = data["contact_email"]          # "tepspoolserviceinc@gmail.com"
+BILL_EMAIL  = data["billing_email"]          # "Billing@tepspoolservice.com"
+ADDRESS     = data["address"]                # "Fort Lauderdale, FL 33316"
+RATING      = data["rating"]                 # 4.9
+REVIEW_CNT  = data["review_count"]           # 100
+HOURS       = data["hours"]                  # "Open 24 hours"
+LICENSE     = "CPC1461098"                   # stated on every page per domain_verification
+
+# Verified palette (inline styles confirmed; nav gradient unverified but best-available)
+COLORS = {
+    "bg":        "#FFFFFF",
+    "footer":    "#2B2B2B",
+    "accent":    "#495167",
+    "text_blue": "#0066B3",
+    "nav_a":     "#18B9DB",   # approx from browser screenshot (unverified exact hex)
+    "nav_b":     "#0094B8",   # approx from browser screenshot (unverified exact hex)
+}
+
+SERVICES = data["services"]
+TESTIMONIALS = data["testimonials"]
+
+BASE_URL = "https://teps-pool-services-preview.pages.dev"
+
+# ── Pages ─────────────────────────────────────────────────────────────────────
+PAGES = [
+    {
+        "label":       "Home",
+        "file":        "index.html",
+        "canonical":   f"{BASE_URL}/",
+        "title":       f"{BUSINESS} | Pool Cleaning & Repair — Fort Lauderdale, FL",
+        "description": (
+            "Tep's Pool Services offers weekly pool cleaning, remodeling, repair, "
+            "and more in Fort Lauderdale, FL. 4.9 ★ rating with 100+ Google reviews. "
+            "Call (954) 527-1946."
+        ),
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
+        "is_home":     True,
+    },
+    {
+        "label":       "About Us",
+        "file":        "about.html",
+        "canonical":   f"{BASE_URL}/about.html",
+        "title":       f"About Us | {BUSINESS} — Fort Lauderdale Pool Experts",
+        "description": (
+            "Learn about Tep's Pool Services — a trusted Fort Lauderdale pool care "
+            "company serving South Florida since 1989. Licensed contractor CPC1461098."
+        ),
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_2.jpg",
+        "is_home":     False,
+    },
+    {
+        "label":       "Weekly Clean",
+        "file":        "weekly.html",
+        "canonical":   f"{BASE_URL}/weekly.html",
+        "title":       f"Weekly Pool Cleaning | {BUSINESS} — 20-Point Service",
+        "description": (
+            "Tep's Pool Services provides a thorough 20-point weekly pool cleaning "
+            "program in Fort Lauderdale. Keep your pool sparkling all year."
+        ),
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
+        "is_home":     False,
+    },
+    {
+        "label":       "Remodeling",
+        "file":        "remodeling.html",
+        "canonical":   f"{BASE_URL}/remodeling.html",
+        "title":       f"Pool Remodeling & Resurfacing | {BUSINESS}",
+        "description": (
+            "Pool remodeling specialists in Fort Lauderdale. Diamondbrite, Florida Stucco, "
+            "glass tiles, travertine pavers, and patio decking by Tep's Pool Services."
+        ),
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_3.jpg",
+        "is_home":     False,
+    },
+    {
+        "label":       "Repair",
+        "file":        "repair.html",
+        "canonical":   f"{BASE_URL}/repair.html",
+        "title":       f"Pool Repair Services | {BUSINESS} — Pumps, Filters & More",
+        "description": (
+            "Expert pool repair in Fort Lauderdale: pumps, filters, salt systems, heaters, "
+            "timers, automated controls, and leak detection. Call Tep's Pool Services."
+        ),
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
+        "is_home":     False,
+    },
+    {
+        "label":       "Specials",
+        "file":        "specials.html",
+        "canonical":   f"{BASE_URL}/specials.html",
+        "title":       f"Specials & Referral Offer | {BUSINESS}",
+        "description": (
+            "Refer a friend to Tep's Pool Services and earn one free month of pool service. "
+            "Free no-obligation estimates available in Fort Lauderdale, FL."
+        ),
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_2.jpg",
+        "is_home":     False,
+    },
+    {
+        "label":       "Gallery",
+        "file":        "gallery.html",
+        "canonical":   f"{BASE_URL}/gallery.html",
+        "title":       f"Photo Gallery | {BUSINESS} — Pool Work in Fort Lauderdale",
+        "description": (
+            "Browse photos of pool cleaning, remodeling, and repair work by "
+            "Tep's Pool Services in Fort Lauderdale, FL."
+        ),
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
+        "is_home":     False,
+    },
+]
+
+# ── Shared CSS ────────────────────────────────────────────────────────────────
+CSS = f"""
+:root {{
+  --bg:        {COLORS['bg']};
+  --footer:    {COLORS['footer']};
+  --accent:    {COLORS['accent']};
+  --text-blue: {COLORS['text_blue']};
+  --nav-a:     {COLORS['nav_a']};
+  --nav-b:     {COLORS['nav_b']};
+  --white:     #ffffff;
+  --gray-light:#f4f6f8;
+  --radius:    6px;
+}}
+*, *::before, *::after {{ box-sizing: border-box; margin: 0; padding: 0; }}
+html {{ scroll-behavior: smooth; }}
+body {{
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--bg);
+  color: #222;
+  line-height: 1.6;
+}}
+
+/* ── Skip link ── */
+.skip-link {{
+  position: absolute; top: -40px; left: 0;
+  background: var(--text-blue); color: #fff;
+  padding: .5rem 1rem; z-index: 9999;
+  transition: top .2s;
+}}
+.skip-link:focus {{ top: 0; }}
+
+/* ── Site header / wordmark ── */
+.site-header {{
+  background: var(--bg);
+  padding: 1rem 1.5rem .5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .5rem;
+  border-bottom: 2px solid {COLORS['footer']};
+}}
+.wordmark {{
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 800;
+  color: var(--text-blue);
+  text-decoration: none;
+  letter-spacing: -.5px;
+  line-height: 1.1;
+}}
+.wordmark span {{
+  display: block;
+  font-size: .65em;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: .5px;
+}}
+.header-contact {{
+  font-size: .95rem;
+  color: var(--accent);
+  text-align: right;
+}}
+.header-contact a {{
+  color: var(--text-blue);
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 1.05rem;
+}}
+.header-contact a:hover {{ text-decoration: underline; }}
+
+/* ── Nav ── */
+.site-nav {{
+  background: linear-gradient(to bottom, var(--nav-a), var(--nav-b));
+}}
+.site-nav ul {{
+  list-style: none;
+  display: flex; flex-wrap: wrap;
+  max-width: 1140px; margin: 0 auto;
+}}
+.site-nav a {{
+  display: block;
+  padding: .75rem 1.1rem;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: .95rem;
+  transition: background .15s;
+}}
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {{
+  background: rgba(0,0,0,.2);
+}}
+
+/* ── Layout ── */
+.container {{
+  max-width: 1140px; margin: 0 auto; padding: 0 1.25rem;
+}}
+.section {{
+  padding: 3.5rem 1.25rem;
+  max-width: 1140px; margin: 0 auto;
+}}
+.section-alt {{
+  background: var(--gray-light);
+}}
+
+/* ── Hero ── */
+.hero {{
+  background: linear-gradient(135deg, var(--accent) 0%, #2e3650 100%);
+  color: #fff;
+  padding: 4rem 1.25rem;
+  text-align: center;
+}}
+.hero h1 {{
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  margin-bottom: 1rem;
+  line-height: 1.2;
+}}
+.hero p {{
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
+  max-width: 640px; margin: 0 auto 2rem;
+  opacity: .92;
+}}
+.btn {{
+  display: inline-block;
+  padding: .8rem 1.8rem;
+  border-radius: var(--radius);
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 1rem;
+  transition: filter .15s, transform .1s;
+}}
+.btn:hover {{ filter: brightness(1.1); transform: translateY(-1px); }}
+.btn-primary {{
+  background: var(--text-blue); color: #fff;
+}}
+.btn-outline {{
+  background: transparent; color: #fff;
+  border: 2px solid rgba(255,255,255,.8);
+  margin-left: .5rem;
+}}
+.btn-accent {{
+  background: var(--accent); color: #fff;
+}}
+
+/* ── Rating badge ── */
+.rating-badge {{
+  display: inline-flex; align-items: center; gap: .4rem;
+  background: rgba(255,255,255,.15); border-radius: 2rem;
+  padding: .3rem .9rem; margin-bottom: 1.5rem;
+  font-size: .9rem;
+}}
+.stars {{ color: #FFCC00; letter-spacing: 1px; }}
+
+/* ── Services grid ── */
+.services-grid {{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}}
+.service-card {{
+  background: #fff;
+  border: 1px solid #dde3ea;
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  border-left: 4px solid var(--nav-b);
+}}
+.service-card p {{ color: #444; }}
+
+/* ── Why Tep's ── */
+.why-grid {{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}}
+.why-card {{
+  text-align: center;
+  padding: 1.5rem 1rem;
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgba(0,0,0,.07);
+}}
+.why-icon {{
+  font-size: 2.5rem; margin-bottom: .75rem;
+}}
+.why-card h3 {{ color: var(--accent); margin-bottom: .4rem; }}
+
+/* ── Testimonials ── */
+.testimonials-grid {{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}}
+.testimonial {{
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  border-top: 4px solid var(--nav-b);
+}}
+.testimonial blockquote {{
+  font-style: italic;
+  color: #444;
+  margin-bottom: .75rem;
+}}
+.testimonial .reviewer {{
+  font-weight: 700;
+  color: var(--accent);
+  font-size: .9rem;
+}}
+.testimonial .t-stars {{ color: #FFCC00; font-size: .9rem; margin-bottom: .5rem; }}
+
+/* ── Section headings ── */
+.section-heading {{
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  color: var(--accent);
+  margin-bottom: .5rem;
+}}
+.section-subhead {{
+  color: #555;
+  margin-bottom: 1.5rem;
+  font-size: 1rem;
+}}
+.rule {{
+  width: 60px; height: 4px;
+  background: linear-gradient(to right, var(--nav-a), var(--nav-b));
+  border-radius: 2px;
+  margin: .5rem 0 1.5rem;
+}}
+
+/* ── Contact ── */
+.contact-grid {{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}}
+.contact-card {{
+  background: var(--accent);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}}
+.contact-card h3 {{ margin-bottom: .6rem; font-size: 1rem; letter-spacing: .5px; text-transform: uppercase; }}
+.contact-card a {{
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+}}
+.contact-card a:hover {{ text-decoration: underline; }}
+.contact-card p {{ font-size: .97rem; line-height: 1.6; }}
+
+/* ── Gallery ── */
+.gallery-grid {{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}}
+.gallery-grid figure {{
+  margin: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0,0,0,.1);
+}}
+.gallery-grid img {{
+  width: 100%; height: 225px;
+  object-fit: cover; display: block;
+}}
+.gallery-grid figcaption {{
+  padding: .6rem 1rem;
+  background: var(--gray-light);
+  font-size: .85rem;
+  color: #555;
+}}
+
+/* ── Specials ── */
+.special-card {{
+  background: linear-gradient(135deg, var(--nav-a), var(--nav-b));
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 2.5rem;
+  text-align: center;
+  margin-top: 1.5rem;
+}}
+.special-card h2 {{
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  margin-bottom: .75rem;
+}}
+.special-card p {{
+  font-size: 1.05rem;
+  max-width: 580px;
+  margin: 0 auto 1.5rem;
+  opacity: .95;
+}}
+
+/* ── Page-level content ── */
+.page-hero {{
+  background: linear-gradient(135deg, var(--accent) 0%, #2e3650 100%);
+  color: #fff;
+  padding: 3rem 1.25rem;
+  text-align: center;
+}}
+.page-hero h1 {{
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  line-height: 1.2;
+}}
+.page-hero p {{
+  margin-top: .75rem;
+  font-size: 1.05rem;
+  opacity: .9;
+  max-width: 600px;
+  margin-left: auto; margin-right: auto;
+}}
+
+/* ── Repair / list content ── */
+.content-list {{
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}}
+.content-list li {{
+  padding: .9rem 1.1rem .9rem 2.2rem;
+  border-radius: var(--radius);
+  background: #fff;
+  border: 1px solid #dde3ea;
+  border-left: 4px solid var(--nav-b);
+  position: relative;
+  color: #333;
+}}
+.content-list li::before {{
+  content: "✓";
+  position: absolute; left: .7rem;
+  color: var(--nav-b);
+  font-weight: 700;
+}}
+
+/* ── Footer ── */
+.site-footer {{
+  background: var(--footer);
+  color: #ccc;
+  padding: 2rem 1.25rem;
+  text-align: center;
+  font-size: .88rem;
+  margin-top: 3rem;
+}}
+.site-footer a {{ color: #adc8e8; }}
+.site-footer .footer-inner {{
+  max-width: 1140px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; gap: 1rem;
+  justify-content: center; align-items: flex-start;
+}}
+.footer-col {{ flex: 1 1 200px; text-align: left; }}
+.footer-col h4 {{ color: #fff; margin-bottom: .5rem; font-size: .9rem; }}
+.footer-col p, .footer-col a {{ color: #bbb; line-height: 1.8; display: block; }}
+.footer-col a:hover {{ color: #fff; }}
+.footer-bottom {{
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #444;
+  font-size: .8rem;
+  color: #888;
+}}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {{
+  .site-header {{ flex-direction: column; align-items: flex-start; }}
+  .header-contact {{ text-align: left; }}
+  .site-nav a {{ padding: .6rem .8rem; font-size: .88rem; }}
+  .btn-outline {{ margin-left: 0; margin-top: .5rem; }}
+}}
+"""
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+def nav_html(current_file: str) -> str:
+    is_home = (current_file == "index.html")
+    items = []
+    for page in PAGES:
+        label = page["label"]
+        f = page["file"]
+        if f == "index.html":
+            href = "#top" if is_home else "index.html#top"
+        else:
+            href = f
+        aria = ' aria-current="page"' if f == current_file else ""
+        items.append(f'<li><a href="{href}"{aria}>{label}</a></li>')
+    return "<nav class=\"site-nav\" aria-label=\"Main navigation\"><ul>" + "".join(items) + "</ul></nav>"
+
+
+def head_html(page: dict) -> str:
+    title = page["title"]
+    desc  = page["description"]
+    canon = page["canonical"]
+    og_img = page["og_image"]
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{title}</title>
+  <meta name="description" content="{desc}">
+  <link rel="canonical" href="{canon}">
+  <link rel="icon" href="assets/favicon.ico" type="image/x-icon">
+  <!-- Open Graph -->
+  <meta property="og:type"        content="website">
+  <meta property="og:url"         content="{canon}">
+  <meta property="og:title"       content="{title}">
+  <meta property="og:description" content="{desc}">
+  <meta property="og:image"       content="{og_img}">
+  <meta property="og:site_name"   content="{BUSINESS}">
+  <!-- Twitter Card -->
+  <meta name="twitter:card"        content="summary_large_image">
+  <meta name="twitter:title"       content="{title}">
+  <meta name="twitter:description" content="{desc}">
+  <meta name="twitter:image"       content="{og_img}">
+  <style>{CSS}</style>
+</head>"""
+
+
+def site_header_html() -> str:
+    return f"""<header class="site-header">
+  <a href="#top" class="wordmark" aria-label="{BUSINESS} — Home">
+    Tep's Pool Services
+    <span>Fort Lauderdale, FL &mdash; Licensed &amp; Insured</span>
+  </a>
+  <div class="header-contact">
+    <a href="tel:+19545271946">{PHONE}</a><br>
+    <small>{HOURS}</small>
+  </div>
+</header>"""
+
+
+def footer_html() -> str:
+    return f"""<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <h4>Tep's Pool Services</h4>
+      <p>{ADDRESS}</p>
+      <a href="tel:+19545271946">{PHONE}</a>
+      <a href="mailto:{EMAIL}">{EMAIL}</a>
+      <a href="mailto:{BILL_EMAIL}">{BILL_EMAIL}</a>
+    </div>
+    <div class="footer-col">
+      <h4>Services</h4>
+      <a href="weekly.html">Weekly Pool Cleaning</a>
+      <a href="remodeling.html">Pool Remodeling</a>
+      <a href="repair.html">Pool Repair</a>
+      <a href="specials.html">Referral Special</a>
+    </div>
+    <div class="footer-col">
+      <h4>Info</h4>
+      <p>License: {LICENSE}</p>
+      <p>Rating: {RATING} &#9733; ({REVIEW_CNT}+ reviews)</p>
+      <a href="about.html">About Us</a>
+      <a href="gallery.html">Gallery</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    Tep's Pool Services Inc. &nbsp;&bull;&nbsp; License {LICENSE}
+  </div>
+</footer>"""
+
+
+def jsonld_local_business() -> str:
+    return json.dumps({
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": BUSINESS,
+        "telephone": PHONE,
+        "email": EMAIL,
+        "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Fort Lauderdale",
+            "addressRegion": "FL",
+            "postalCode": "33316",
+            "addressCountry": "US"
+        },
+        "url": BASE_URL,
+        "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": str(RATING),
+            "reviewCount": str(REVIEW_CNT),
+            "bestRating": "5"
+        },
+        "openingHours": "Mo-Su 00:00-23:59",
+        "priceRange": "$$",
+        "image": f"{BASE_URL}/assets/gallery_hero_1.jpg"
+    }, indent=2)
+
+
+def stars(n: int) -> str:
+    return "★" * n + "☆" * (5 - n)
+
+
+# ── Page builders ─────────────────────────────────────────────────────────────
+
+def build_index() -> str:
+    page = next(p for p in PAGES if p["file"] == "index.html")
+
+    # Build named testimonials only (skip anonymous ones)
+    named_tests = [t for t in TESTIMONIALS if not t["reviewer"].startswith("(GBP snippet")]
+    testimonial_cards = ""
+    for t in named_tests:
+        testimonial_cards += f"""
+        <article class="testimonial">
+          <p class="t-stars">{stars(t['rating'])}</p>
+          <blockquote>&ldquo;{t['text']}&rdquo;</blockquote>
+          <p class="reviewer">&mdash; {t['reviewer']}</p>
+        </article>"""
+
+    service_cards = ""
+    # Show first 9 services (key ones)
+    key_services = SERVICES[:9]
+    for svc in key_services:
+        service_cards += f'<div class="service-card"><p>{svc}</p></div>'
+
+    return f"""{head_html(page)}
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html()}
+  {nav_html("index.html")}
+
+  <main id="main-content">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="rating-badge">
+        <span class="stars">{stars(5)}</span>
+        <span>{RATING} rating &bull; {REVIEW_CNT}+ Google reviews</span>
+      </div>
+      <h1>Fort Lauderdale&rsquo;s Trusted Pool Service Experts</h1>
+      <p>Professional weekly cleaning, full remodeling, and expert repairs &mdash;
+         serving South Florida since 1989.</p>
+      <a href="#services" class="btn btn-primary">Our Services</a>
+      <a href="#contact" class="btn btn-outline">Get a Free Estimate</a>
+    </section>
+
+    <!-- Services -->
+    <section id="services">
+      <div class="section">
+        <h2 class="section-heading">What We Do</h2>
+        <div class="rule"></div>
+        <p class="section-subhead">
+          From routine weekly maintenance to full pool transformations &mdash;
+          Tep&rsquo;s Pool Services covers everything your pool needs.
+        </p>
+        <div class="services-grid">
+          {service_cards}
+        </div>
+        <p style="margin-top:1.5rem;">
+          <a href="weekly.html" class="btn btn-accent">Weekly Cleaning Details</a>
+          &nbsp;
+          <a href="repair.html" class="btn btn-accent" style="margin-top:.5rem">Repair Services</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- Why Tep's -->
+    <section id="why-teps" class="section-alt">
+      <div class="section">
+        <h2 class="section-heading">Why Choose Tep&rsquo;s?</h2>
+        <div class="rule"></div>
+        <div class="why-grid">
+          <div class="why-card">
+            <div class="why-icon">⭐</div>
+            <h3>4.9-Star Rated</h3>
+            <p>{RATING} stars across {REVIEW_CNT}+ verified Google reviews.</p>
+          </div>
+          <div class="why-card">
+            <div class="why-icon">📅</div>
+            <h3>Serving South Florida Since 1989</h3>
+            <p>Consistent service with the same trusted technicians.</p>
+          </div>
+          <div class="why-card">
+            <div class="why-icon">🏅</div>
+            <h3>Licensed &amp; Insured</h3>
+            <p>State Contractor License {LICENSE} &mdash; your protection and peace of mind.</p>
+          </div>
+          <div class="why-card">
+            <div class="why-icon">📞</div>
+            <h3>Always Available</h3>
+            <p>{HOURS} &mdash; reach us whenever you need help.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section>
+      <div class="section">
+        <h2 class="section-heading">What Our Customers Say</h2>
+        <div class="rule"></div>
+        <div class="testimonials-grid">
+          {testimonial_cards}
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact" class="section-alt">
+      <div class="section">
+        <h2 class="section-heading">Contact Us</h2>
+        <div class="rule"></div>
+        <p class="section-subhead">Free no-obligation estimates. {HOURS}.</p>
+        <div class="contact-grid">
+          <div class="contact-card">
+            <h3>Phone</h3>
+            <p><a href="tel:+19545271946">{PHONE}</a></p>
+          </div>
+          <div class="contact-card">
+            <h3>General Email</h3>
+            <p><a href="mailto:{EMAIL}">{EMAIL}</a></p>
+          </div>
+          <div class="contact-card">
+            <h3>Billing Email</h3>
+            <p><a href="mailto:{BILL_EMAIL}">{BILL_EMAIL}</a></p>
+          </div>
+          <div class="contact-card">
+            <h3>Location</h3>
+            <p>{ADDRESS}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {footer_html()}
+  <script type="application/ld+json">
+  {jsonld_local_business()}
+  </script>
+</body>
+</html>"""
+
+
+def build_about() -> str:
+    page = next(p for p in PAGES if p["file"] == "about.html")
+    return f"""{head_html(page)}
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html()}
+  {nav_html("about.html")}
+
+  <main id="main-content">
+    <div class="page-hero">
+      <h1>About Tep&rsquo;s Pool Services</h1>
+      <p>A trusted name in Fort Lauderdale pool care since 1989.</p>
+    </div>
+
+    <div class="section">
+      <h2 class="section-heading">Our Story</h2>
+      <div class="rule"></div>
+      <p style="margin-bottom:1rem;">
+        Tep&rsquo;s Pool Services has been keeping Fort Lauderdale pools pristine for more than
+        ten years. Customers who have relied on us since the beginning continue to praise the
+        same consistent, professional service they received on day one &mdash; the same technicians,
+        the same attention to detail, and the same genuine care for every pool we service.
+      </p>
+      <p style="margin-bottom:1rem;">
+        We are a licensed and insured pool contractor serving residential and commercial customers
+        throughout the Fort Lauderdale area. Our state contractor license (<strong>{LICENSE}</strong>)
+        reflects our commitment to professional standards and legal compliance.
+      </p>
+      <p>
+        From routine weekly maintenance to full pool remodeling projects, our team brings expertise,
+        reliability, and a 4.9-star reputation to every job.
+      </p>
+
+      <div style="margin-top:2.5rem;">
+        <h2 class="section-heading">Our Credentials</h2>
+        <div class="rule"></div>
+        <div class="contact-grid">
+          <div class="contact-card">
+            <h3>License</h3>
+            <p>State Contractor License<br><strong>{LICENSE}</strong></p>
+          </div>
+          <div class="contact-card">
+            <h3>Rating</h3>
+            <p>{RATING} ★ on Google<br>{REVIEW_CNT}+ verified reviews</p>
+          </div>
+          <div class="contact-card">
+            <h3>Category</h3>
+            <p>Pool Cleaning Service<br>Fort Lauderdale, FL</p>
+          </div>
+          <div class="contact-card">
+            <h3>Hours</h3>
+            <p>{HOURS}</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:2.5rem; text-align:center;">
+        <a href="index.html#contact" class="btn btn-primary">Contact Us</a>
+        &nbsp;
+        <a href="index.html#services" class="btn btn-accent">View Services</a>
+      </div>
+    </div>
+  </main>
+
+  {footer_html()}
+</body>
+</html>"""
+
+
+def build_weekly() -> str:
+    page = next(p for p in PAGES if p["file"] == "weekly.html")
+    return f"""{head_html(page)}
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html()}
+  {nav_html("weekly.html")}
+
+  <main id="main-content">
+    <div class="page-hero">
+      <h1>Weekly Pool Cleaning</h1>
+      <p>Our comprehensive 20-point service program keeps your pool sparkling all year long.</p>
+    </div>
+
+    <div class="section">
+      <h2 class="section-heading">The 20-Point Service Program</h2>
+      <div class="rule"></div>
+      <p class="section-subhead">
+        Every weekly visit from Tep&rsquo;s Pool Services is a thorough, professional inspection
+        and cleaning &mdash; not just a quick skim. Our 20-point program ensures your pool is
+        safe, balanced, and beautiful week after week.
+      </p>
+
+      <ul class="content-list">
+        <li>Test and balance water chemistry</li>
+        <li>Adjust pH and alkalinity levels</li>
+        <li>Shock treatment as needed</li>
+        <li>Add algaecide and clarifier as needed</li>
+        <li>Skim surface debris</li>
+        <li>Brush walls and steps</li>
+        <li>Vacuum pool floor</li>
+        <li>Empty skimmer baskets</li>
+        <li>Empty pump basket</li>
+        <li>Inspect pump for proper operation</li>
+        <li>Inspect filter pressure</li>
+        <li>Backwash or clean filter as needed</li>
+        <li>Inspect salt system (if applicable)</li>
+        <li>Inspect heater (if applicable)</li>
+        <li>Inspect pool cleaner (if applicable)</li>
+        <li>Inspect timer settings</li>
+        <li>Inspect lighting</li>
+        <li>Check automated controls (if applicable)</li>
+        <li>Note any visible leak or equipment issues</li>
+        <li>Leave written service report</li>
+      </ul>
+
+      <p style="margin-top:2rem;">
+        Consistent service from the same trusted technician means we know your equipment and
+        catch problems early &mdash; before they become costly repairs.
+      </p>
+
+      <div style="margin-top:2rem; text-align:center;">
+        <a href="index.html#contact" class="btn btn-primary">Request a Free Estimate</a>
+        &nbsp;
+        <a href="specials.html" class="btn btn-accent">See Our Specials</a>
+      </div>
+    </div>
+  </main>
+
+  {footer_html()}
+</body>
+</html>"""
+
+
+def build_remodeling() -> str:
+    page = next(p for p in PAGES if p["file"] == "remodeling.html")
+    return f"""{head_html(page)}
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html()}
+  {nav_html("remodeling.html")}
+
+  <main id="main-content">
+    <div class="page-hero">
+      <h1>Pool Remodeling &amp; Resurfacing</h1>
+      <p>Transform your pool with professional resurfacing, tile work, and patio decking.</p>
+    </div>
+
+    <div class="section">
+      <h2 class="section-heading">Remodeling Services</h2>
+      <div class="rule"></div>
+      <p class="section-subhead">
+        Whether your pool needs a fresh surface, new tile accents, or a completely revamped patio,
+        Tep&rsquo;s Pool Services delivers quality craftsmanship using proven materials.
+      </p>
+
+      <ul class="content-list">
+        <li>Pool resurfacing &mdash; Diamondbrite finish</li>
+        <li>Pool resurfacing &mdash; Florida Stucco</li>
+        <li>Acid wash</li>
+        <li>Glass tile installation</li>
+        <li>Porcelain tile installation</li>
+        <li>Travertine paver installation</li>
+        <li>Coral rock installation</li>
+        <li>Patio decking</li>
+        <li>Free no-obligation estimates</li>
+      </ul>
+
+      <div style="margin-top:2.5rem;">
+        <h2 class="section-heading">See Our Work</h2>
+        <div class="rule"></div>
+        <p class="section-subhead">Browse real project photos in our gallery.</p>
+        <a href="gallery.html" class="btn btn-accent">View Gallery</a>
+        &nbsp;
+        <a href="index.html#contact" class="btn btn-primary">Request a Free Estimate</a>
+      </div>
+    </div>
+  </main>
+
+  {footer_html()}
+</body>
+</html>"""
+
+
+def build_repair() -> str:
+    page = next(p for p in PAGES if p["file"] == "repair.html")
+    # Filter repair-related services from JSON
+    repair_services = [
+        "Acid wash",
+        "Leak detection",
+        "Pump repair and installation (variable speed pumps)",
+        "Filter cleaning and installation",
+        "Salt system repair and installation",
+        "Pool heater repair and installation",
+        "Timer repair and replacement",
+        "Automated control panel installation (smartphone-compatible)",
+        "Lighting repair and installation",
+        "Pool cleaner repair and installation",
+    ]
+    items = "".join(f"<li>{s}</li>" for s in repair_services)
+    return f"""{head_html(page)}
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html()}
+  {nav_html("repair.html")}
+
+  <main id="main-content">
+    <div class="page-hero">
+      <h1>Pool Repair Services</h1>
+      <p>Expert diagnosis and repair for pumps, filters, salt systems, heaters, and more.</p>
+    </div>
+
+    <div class="section">
+      <h2 class="section-heading">What We Repair &amp; Install</h2>
+      <div class="rule"></div>
+      <p class="section-subhead">
+        When something breaks &mdash; or stops working its best &mdash; Tep&rsquo;s Pool Services
+        provides fast, professional diagnosis and repair. We also install upgrades like variable-speed
+        pumps and smartphone-compatible automation panels.
+      </p>
+
+      <ul class="content-list">
+        {items}
+      </ul>
+
+      <p style="margin-top:2rem;">
+        Not sure what&rsquo;s wrong? Call us at <a href="tel:+19545271946">{PHONE}</a>.
+        We&rsquo;ll diagnose the issue and give you a straight answer.
+      </p>
+
+      <div style="margin-top:2rem; text-align:center;">
+        <a href="index.html#contact" class="btn btn-primary">Request Service</a>
+        &nbsp;
+        <a href="weekly.html" class="btn btn-accent">Explore Weekly Cleaning</a>
+      </div>
+    </div>
+  </main>
+
+  {footer_html()}
+</body>
+</html>"""
+
+
+def build_specials() -> str:
+    page = next(p for p in PAGES if p["file"] == "specials.html")
+    return f"""{head_html(page)}
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html()}
+  {nav_html("specials.html")}
+
+  <main id="main-content">
+    <div class="page-hero">
+      <h1>Specials &amp; Offers</h1>
+      <p>Referral rewards and free estimates for new and existing customers.</p>
+    </div>
+
+    <div class="section">
+      <h2 class="section-heading">Tep&rsquo;s Special &mdash; Referral Offer</h2>
+      <div class="rule"></div>
+
+      <div class="special-card">
+        <h2>Refer a Friend, Get One Month Free</h2>
+        <p>
+          Know someone whose pool could use professional care? Refer them to Tep&rsquo;s Pool Services
+          and receive <strong>one free month of service</strong> as our thank-you.
+          There&rsquo;s no limit &mdash; every successful referral earns another free month.
+        </p>
+        <a href="index.html#contact" class="btn btn-outline">Contact Us to Learn More</a>
+      </div>
+
+      <div style="margin-top:3rem;">
+        <h2 class="section-heading">Free No-Obligation Estimates</h2>
+        <div class="rule"></div>
+        <p style="margin-bottom:1rem;">
+          Whether you&rsquo;re interested in weekly pool cleaning, remodeling, or a repair,
+          Tep&rsquo;s Pool Services provides free estimates with no pressure and no obligation.
+        </p>
+        <p>
+          Call us at <a href="tel:+19545271946" style="color:var(--text-blue);font-weight:700;">{PHONE}</a>
+          or email <a href="mailto:{EMAIL}" style="color:var(--text-blue);">{EMAIL}</a>.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  {footer_html()}
+</body>
+</html>"""
+
+
+def build_gallery() -> str:
+    page = next(p for p in PAGES if p["file"] == "gallery.html")
+    imgs = data["images"]
+    figures = ""
+    captions = [
+        "Pool service project — Fort Lauderdale, FL (October 2019)",
+        "Pool restoration work by Tep's Pool Services (April 2020)",
+        "Completed pool project by Tep's Pool Services (May 2020)",
+    ]
+    for i, img in enumerate(imgs):
+        fname = Path(img["local_path"]).name
+        cap = captions[i] if i < len(captions) else f"Pool project {i+1}"
+        figures += f"""
+        <figure>
+          <img src="assets/{fname}" alt="{cap}" width="500" height="375" loading="lazy">
+          <figcaption>{cap}</figcaption>
+        </figure>"""
+
+    return f"""{head_html(page)}
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html()}
+  {nav_html("gallery.html")}
+
+  <main id="main-content">
+    <div class="page-hero">
+      <h1>Photo Gallery</h1>
+      <p>A look at our pool cleaning, remodeling, and restoration work in Fort Lauderdale.</p>
+    </div>
+
+    <div class="section">
+      <h2 class="section-heading">Our Work</h2>
+      <div class="rule"></div>
+      <div class="gallery-grid">
+        {figures}
+      </div>
+
+      <div style="margin-top:2.5rem; text-align:center;">
+        <a href="remodeling.html" class="btn btn-accent">Remodeling Services</a>
+        &nbsp;
+        <a href="index.html#contact" class="btn btn-primary">Request a Free Estimate</a>
+      </div>
+    </div>
+  </main>
+
+  {footer_html()}
+</body>
+</html>"""
+
+
+# ── Static files ──────────────────────────────────────────────────────────────
+
+def build_robots() -> str:
+    return f"""User-agent: *
+Allow: /
+Sitemap: {BASE_URL}/sitemap.xml
+"""
+
+
+def build_sitemap() -> str:
+    # /scan is excluded as per spec
+    urls = []
+    for page in PAGES:
+        canon = page["canonical"]
+        urls.append(f"  <url><loc>{canon}</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>")
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{"".join(urls)}
+</urlset>"""
+
+
+def build_redirects() -> str:
+    return "/scan / 302\n"
+
+
+# ── Main ──────────────────────────────────────────────────────────────────────
+
+def main():
+    # Reset public/
+    if PUBLIC.exists():
+        shutil.rmtree(PUBLIC)
+    PUBLIC.mkdir(parents=True)
+
+    # Copy verified assets
+    assets_dir = PUBLIC / "assets"
+    assets_dir.mkdir()
+
+    asset_files = [
+        SRC_ASSETS / "favicon.ico",
+        SRC_ASSETS / "gallery_hero_1.jpg",
+        SRC_ASSETS / "gallery_hero_2.jpg",
+        SRC_ASSETS / "gallery_hero_3.jpg",
+    ]
+    for src in asset_files:
+        if not src.exists():
+            raise FileNotFoundError(f"Required asset missing: {src}")
+        shutil.copy2(src, assets_dir / src.name)
+    print(f"  Copied {len(asset_files)} assets to public/assets/")
+
+    # Copy favicon to root (for browsers that look for /favicon.ico)
+    shutil.copy2(SRC_ASSETS / "favicon.ico", PUBLIC / "favicon.ico")
+
+    # Build pages
+    page_builders = [
+        ("index.html",      build_index()),
+        ("about.html",      build_about()),
+        ("weekly.html",     build_weekly()),
+        ("remodeling.html", build_remodeling()),
+        ("repair.html",     build_repair()),
+        ("specials.html",   build_specials()),
+        ("gallery.html",    build_gallery()),
+    ]
+    for filename, content in page_builders:
+        (PUBLIC / filename).write_text(content, encoding="utf-8")
+        print(f"  Built public/{filename}")
+
+    # Static files
+    (PUBLIC / "robots.txt").write_text(build_robots(), encoding="utf-8")
+    (PUBLIC / "sitemap.xml").write_text(build_sitemap(), encoding="utf-8")
+    (PUBLIC / "_redirects").write_text(build_redirects(), encoding="utf-8")
+    print("  Built robots.txt, sitemap.xml, _redirects")
+
+    print(f"\nBuild complete → {PUBLIC}/")
+    print(f"  Pages:  {len(page_builders)}")
+    print(f"  Assets: {len(asset_files)} + favicon root copy")
+
+
+if __name__ == "__main__":
+    main()

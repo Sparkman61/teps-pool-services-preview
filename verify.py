@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""
+Verification suite for Tep's Pool Services static preview.
+Checks every HTML page for correctness requirements.
+Run: python3 verify.py
+Exits 0 on all-pass, 1 on any failure.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+PUBLIC = Path(__file__).parent / "public"
+
+EXPECTED_FILES = [
+    "index.html", "about.html", "weekly.html", "remodeling.html",
+    "repair.html", "specials.html", "gallery.html",
+    "robots.txt", "sitemap.xml", "_redirects",
+    "favicon.ico",
+    "assets/favicon.ico",
+    "assets/gallery_hero_1.jpg",
+    "assets/gallery_hero_2.jpg",
+    "assets/gallery_hero_3.jpg",
+]
+
+HTML_FILES = [f for f in EXPECTED_FILES if f.endswith(".html")]
+
+FAILURES = []
+PASSES   = []
+
+BASE_URL = "https://teps-pool-services-preview.pages.dev"
+
+
+def fail(check: str, detail: str = ""):
+    msg = f"FAIL: {check}" + (f" — {detail}" if detail else "")
+    FAILURES.append(msg)
+    print(msg)
+
+
+def ok(check: str):
+    PASSES.append(check)
+    print(f"  ok: {check}")
+
+
+def read_html(fname: str) -> str:
+    p = PUBLIC / fname
+    if not p.exists():
+        fail(f"{fname} exists")
+        return ""
+    return p.read_text(encoding="utf-8")
+
+
+# ── 1. File inventory ─────────────────────────────────────────────────────────
+print("\n[1] File inventory")
+for f in EXPECTED_FILES:
+    p = PUBLIC / f
+    if p.exists():
+        ok(f"{f} exists")
+    else:
+        fail(f"{f} exists", "file not found")
+
+
+# ── 2. Exactly one H1 per page ────────────────────────────────────────────────
+print("\n[2] H1 count (must be exactly 1 per page)")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    h1s = re.findall(r"<h1[\s>]", html, re.IGNORECASE)
+    if len(h1s) == 1:
+        ok(f"{fname}: 1 H1")
+    else:
+        fail(f"{fname}: H1 count", f"found {len(h1s)}")
+
+
+# ── 3. Title and meta description ─────────────────────────────────────────────
+print("\n[3] Title and meta description present")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    titles = re.findall(r"<title>(.+?)</title>", html, re.IGNORECASE | re.DOTALL)
+    descs  = re.findall(r'<meta\s+name=["\']description["\'][^>]+content=["\']([^"\']+)', html, re.IGNORECASE)
+    if not descs:
+        descs = re.findall(r'<meta\s+content=["\']([^"\']+)["\'][^>]+name=["\']description', html, re.IGNORECASE)
+    if titles and titles[0].strip():
+        ok(f"{fname}: title = {titles[0][:60]!r}")
+    else:
+        fail(f"{fname}: title missing or empty")
+    if descs and descs[0].strip():
+        ok(f"{fname}: description present")
+    else:
+        fail(f"{fname}: meta description missing")
+
+
+# ── 4. Unique titles ──────────────────────────────────────────────────────────
+print("\n[4] Unique titles across pages")
+titles_seen = {}
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    ts = re.findall(r"<title>(.+?)</title>", html, re.IGNORECASE | re.DOTALL)
+    t = ts[0].strip() if ts else ""
+    if t in titles_seen:
+        fail(f"Duplicate title", f"{fname!r} shares title with {titles_seen[t]!r}: {t!r}")
+    else:
+        titles_seen[t] = fname
+if len(titles_seen) == len(HTML_FILES):
+    ok(f"All {len(HTML_FILES)} pages have unique titles")
+
+
+# ── 5. Canonical URLs ─────────────────────────────────────────────────────────
+print("\n[5] Canonical tags")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    canonicals = re.findall(r'<link\s+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)', html, re.IGNORECASE)
+    if not canonicals:
+        canonicals = re.findall(r'<link\s+href=["\']([^"\']+)["\'][^>]+rel=["\']canonical', html, re.IGNORECASE)
+    if canonicals:
+        ok(f"{fname}: canonical = {canonicals[0]}")
+    else:
+        fail(f"{fname}: canonical tag missing")
+
+
+# ── 6. OG / Twitter tags ─────────────────────────────────────────────────────
+print("\n[6] OG and Twitter tags")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    has_og    = bool(re.search(r'property=["\']og:', html, re.IGNORECASE))
+    has_tw    = bool(re.search(r'name=["\']twitter:', html, re.IGNORECASE))
+    if has_og:
+        ok(f"{fname}: OG tags present")
+    else:
+        fail(f"{fname}: OG tags missing")
+    if has_tw:
+        ok(f"{fname}: Twitter tags present")
+    else:
+        fail(f"{fname}: Twitter tags missing")
+
+
+# ── 7. Favicon link ───────────────────────────────────────────────────────────
+print("\n[7] Favicon link in <head>")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    favicons = re.findall(r'rel=["\']icon["\']', html, re.IGNORECASE)
+    if favicons:
+        ok(f"{fname}: favicon link present")
+    else:
+        fail(f"{fname}: favicon link missing")
+
+
+# ── 8. No javascript: or empty href ──────────────────────────────────────────
+print("\n[8] No javascript: or empty href=\"\" in links")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    bad_js    = re.findall(r'href=["\']javascript:', html, re.IGNORECASE)
+    bad_empty = re.findall(r'href=["\']["\']', html)  # href="" or href=''
+    if bad_js:
+        fail(f"{fname}: javascript: href found", str(bad_js[:3]))
+    else:
+        ok(f"{fname}: no javascript: hrefs")
+    if bad_empty:
+        fail(f"{fname}: empty href found", str(bad_empty[:3]))
+    else:
+        ok(f"{fname}: no empty hrefs")
+
+
+# ── 9. Internal href/src targets exist ────────────────────────────────────────
+print("\n[9] Internal href/src targets resolve")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+
+    # Collect all hrefs and srcs that are internal (not http, not mailto:, not tel:)
+    all_links = re.findall(r'(?:href|src)=["\']([^"\']+)["\']', html, re.IGNORECASE)
+    errors = []
+    for link in all_links:
+        # Skip external, mailto, tel, data
+        if link.startswith(("http://", "https://", "mailto:", "tel:", "data:", "#")):
+            continue
+        # Split fragment
+        parts = link.split("#", 1)
+        path_part = parts[0]
+        frag_part  = parts[1] if len(parts) > 1 else None
+
+        if path_part:
+            target = PUBLIC / path_part
+            if not target.exists():
+                errors.append(f"  missing file: {link!r}")
+            elif frag_part:
+                # Check fragment exists in the target HTML
+                if target.suffix == ".html":
+                    target_html = target.read_text(encoding="utf-8")
+                    if not re.search('id=["\']' + re.escape(frag_part) + '["\']', target_html, re.IGNORECASE):
+                        errors.append(f"  fragment #{frag_part} not found in {path_part}")
+        else:
+            # Pure fragment #xxx — check in self
+            if frag_part:
+                if not re.search(f'id=["\']' + re.escape(frag_part) + r'["\']', html, re.IGNORECASE):
+                    errors.append(f"  self-fragment #{frag_part} not found in {fname}")
+
+    if errors:
+        for e in errors:
+            fail(f"{fname}: broken link", e)
+    else:
+        ok(f"{fname}: all internal links resolve")
+
+
+# ── 10. Fragment IDs exist for homepage same-page links ───────────────────────
+print("\n[10] Homepage fragment IDs: #top, #services, #why-teps, #contact")
+index_html = read_html("index.html")
+for frag_id in ["top", "services", "why-teps", "contact"]:
+    pat = f'id=["\']' + re.escape(frag_id) + r'["\']'
+    if re.search(pat, index_html, re.IGNORECASE):
+        ok(f"index.html has id={frag_id!r}")
+    else:
+        fail(f"index.html missing id={frag_id!r}")
+
+
+# ── 11. Subpage nav uses index.html#top, never bare # or javascript: ──────────
+print("\n[11] Subpage Home nav href = index.html#top")
+for fname in HTML_FILES:
+    if fname == "index.html":
+        continue
+    html = read_html(fname)
+    if not html:
+        continue
+    # Find the Home nav item href
+    home_nav = re.findall(r'href=["\']([^"\']*)["\'][^>]*>\s*Home\s*</a>', html, re.IGNORECASE)
+    if not home_nav:
+        # Try opposite attribute order
+        home_nav = re.findall(r'>\s*Home\s*</a>', html, re.IGNORECASE)
+        if home_nav:
+            # Extract nearby href
+            home_nav = re.findall(r'href=["\']([^"\']+)["\'][^>]*>Home', html, re.IGNORECASE)
+    if home_nav:
+        href = home_nav[0]
+        if href in ("index.html#top", "#top"):
+            ok(f"{fname}: Home nav href = {href!r}")
+        else:
+            fail(f"{fname}: Home nav href", f"got {href!r}, expected 'index.html#top' or '#top'")
+    else:
+        fail(f"{fname}: Home nav link not found")
+
+
+# ── 12. Homepage Home href is #top ────────────────────────────────────────────
+print("\n[12] Homepage Home nav href is #top")
+if index_html:
+    home_nav = re.findall(r'href=["\']([^"\']*)["\'][^>]*>\s*Home\s*</a>', index_html, re.IGNORECASE)
+    if not home_nav:
+        home_nav = re.findall(r'href=["\']([^"\']+)["\'][^>]*>Home', index_html, re.IGNORECASE)
+    if home_nav:
+        href = home_nav[0]
+        if href == "#top":
+            ok(f"index.html: Home nav href = {href!r}")
+        else:
+            fail(f"index.html: Home nav href", f"got {href!r}, expected '#top'")
+    else:
+        fail("index.html: Home nav link not found")
+
+
+# ── 13. No analytics beacon ───────────────────────────────────────────────────
+print("\n[13] No analytics beacon in source HTML")
+# Per task: no analytics beacon embedded in source (Pages-managed only at deploy time)
+beacon_patterns = [
+    r'beacon\.min\.js',
+    r'cloudflareinsights\.com',
+    r'gtag\(',
+    r'google-analytics\.com',
+    r'analytics\.js',
+    r'googletagmanager\.com',
+    r'_paq',
+    r'plausible',
+]
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    found_beacons = []
+    for pat in beacon_patterns:
+        if re.search(pat, html, re.IGNORECASE):
+            found_beacons.append(pat)
+    if found_beacons:
+        fail(f"{fname}: analytics beacon found", str(found_beacons))
+    else:
+        ok(f"{fname}: no analytics beacon")
+
+
+# ── 14. /scan rule in _redirects ─────────────────────────────────────────────
+print("\n[14] _redirects contains /scan rule")
+redir_file = PUBLIC / "_redirects"
+if redir_file.exists():
+    redir_content = redir_file.read_text()
+    if re.search(r'^/scan\s+/\s+302', redir_content, re.MULTILINE):
+        ok("_redirects: /scan / 302 rule present")
+    else:
+        fail("_redirects: /scan / 302 rule not found", repr(redir_content))
+else:
+    fail("_redirects: file not found")
+
+
+# ── 15. /scan absent from sitemap ────────────────────────────────────────────
+print("\n[15] /scan absent from sitemap.xml")
+sitemap_file = PUBLIC / "sitemap.xml"
+if sitemap_file.exists():
+    sitemap_content = sitemap_file.read_text()
+    if "/scan" in sitemap_content:
+        fail("sitemap.xml: /scan should not appear in sitemap")
+    else:
+        ok("sitemap.xml: /scan correctly absent")
+else:
+    fail("sitemap.xml: file not found")
+
+
+# ── 16. Page inventory matches exactly 7 pages ────────────────────────────────
+print("\n[16] Page inventory: exactly 7 HTML files")
+actual_html = sorted(f.name for f in PUBLIC.glob("*.html"))
+expected_html = sorted(HTML_FILES)
+if actual_html == expected_html:
+    ok(f"Exactly {len(actual_html)} HTML files: {actual_html}")
+else:
+    fail("HTML file inventory mismatch",
+         f"expected {expected_html}, got {actual_html}")
+
+
+# ── 17. Verified contact info present ─────────────────────────────────────────
+print("\n[17] Verified contact info in index.html")
+contact_checks = {
+    "phone (954) 527-1946":         r'\(954\)\s*527-1946',
+    "email tepspoolserviceinc":     r'tepspoolserviceinc@gmail\.com',
+    "billing email":                r'Billing@tepspoolservice\.com',
+    "address Fort Lauderdale":      r'Fort Lauderdale',
+    "license CPC1461098":           r'CPC1461098',
+    "rating 4.9":                   r'4\.9',
+    "review count 100":             r'100\+',
+}
+for label, pattern in contact_checks.items():
+    if re.search(pattern, index_html, re.IGNORECASE):
+        ok(f"index.html: {label} present")
+    else:
+        fail(f"index.html: {label} missing")
+
+
+# ── 18. robots.txt present and well-formed ────────────────────────────────────
+print("\n[18] robots.txt")
+robots_file = PUBLIC / "robots.txt"
+if robots_file.exists():
+    robots_content = robots_file.read_text()
+    if "User-agent" in robots_content:
+        ok("robots.txt: User-agent directive present")
+    else:
+        fail("robots.txt: User-agent directive missing")
+    if "sitemap" in robots_content.lower():
+        ok("robots.txt: Sitemap reference present")
+    else:
+        fail("robots.txt: Sitemap reference missing")
+else:
+    fail("robots.txt: file not found")
+
+
+# ── 19. JSON-LD in index.html (verified fields only) ─────────────────────────
+print("\n[19] JSON-LD structured data in index.html")
+if index_html:
+    jsonld_blocks = re.findall(r'<script type=["\']application/ld\+json["\']>(.*?)</script>',
+                               index_html, re.DOTALL | re.IGNORECASE)
+    if jsonld_blocks:
+        ok(f"index.html: JSON-LD block present ({len(jsonld_blocks)} block(s))")
+        import json as _json
+        try:
+            ld = _json.loads(jsonld_blocks[0])
+            if ld.get("@type") == "LocalBusiness":
+                ok("JSON-LD: @type = LocalBusiness")
+            else:
+                fail("JSON-LD: unexpected @type", str(ld.get("@type")))
+            if "lat" not in str(jsonld_blocks[0]) and "lng" not in str(jsonld_blocks[0]):
+                ok("JSON-LD: lat/lng correctly omitted")
+            else:
+                fail("JSON-LD: lat/lng should be omitted")
+        except Exception as e:
+            fail("JSON-LD: parse error", str(e))
+    else:
+        fail("index.html: JSON-LD block missing")
+
+
+# ── 20. Image alt text non-empty ─────────────────────────────────────────────
+print("\n[20] Image alt text non-empty")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    imgs = re.findall(r'<img([^>]+)>', html, re.IGNORECASE)
+    bad_alts = []
+    for img_attrs in imgs:
+        alt_match = re.search(r'alt=["\']([^"\']*)["\']', img_attrs, re.IGNORECASE)
+        if not alt_match:
+            bad_alts.append(f"missing alt: <img{img_attrs[:60]}>")
+        elif not alt_match.group(1).strip():
+            bad_alts.append(f"empty alt: <img{img_attrs[:60]}>")
+    if bad_alts:
+        for b in bad_alts:
+            fail(f"{fname}: {b}")
+    else:
+        ok(f"{fname}: all images have non-empty alt text")
+
+
+# ── Summary ───────────────────────────────────────────────────────────────────
+print("\n" + "=" * 60)
+print(f"RESULTS: {len(PASSES)} passed, {len(FAILURES)} failed")
+print("=" * 60)
+if FAILURES:
+    print("\nFailed checks:")
+    for f in FAILURES:
+        print(f"  {f}")
+    sys.exit(1)
+else:
+    print("\nAll checks passed ✓")
+    sys.exit(0)
