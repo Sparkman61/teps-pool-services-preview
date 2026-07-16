@@ -166,10 +166,11 @@ body {{
 /* ── Site header / wordmark ── */
 .site-header {{
   background: var(--bg);
-  padding: 1.25rem 1.5rem .85rem;
+  padding: 1.25rem 22rem .85rem 1.5rem;
   display: flex; align-items: center; justify-content: space-between;
   flex-wrap: wrap; gap: .5rem;
   border-bottom: 2px solid {COLORS['footer']};
+  position: relative;
 }}
 .wordmark {{
   font-size: clamp(2.2rem, 5vw, 3.25rem);
@@ -190,6 +191,10 @@ body {{
   font-size: .95rem;
   color: var(--accent);
   text-align: right;
+  position: absolute;
+  right: 1.5rem;
+  top: 1.25rem;
+  width: 19rem;
 }}
 .header-contact a {{
   color: var(--text-blue);
@@ -514,8 +519,8 @@ body {{
 
 /* ── Responsive ── */
 @media (max-width: 900px) {{
-  .site-header {{ flex-direction: column; align-items: flex-start; }}
-  .header-contact {{ text-align: left; width: 100%; overflow-wrap: anywhere; }}
+  .site-header {{ flex-direction: column; align-items: flex-start; padding-right: 1.5rem; }}
+  .header-contact {{ position: static; text-align: left; width: 100%; overflow-wrap: anywhere; }}
 }}
 @media (max-width: 800px) {{
   .hero-inner {{ grid-template-columns: 1fr; }}
