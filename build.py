@@ -190,24 +190,39 @@ body {{
   transition: padding .22s ease;
 }}
 .site-header.is-condensed {{ padding-top: .45rem; padding-bottom: .35rem; }}
-.site-header.is-condensed .wordmark {{ font-size: clamp(1.55rem, 3vw, 2rem); }}
+.site-header.is-condensed .logo-concept-img {{ width: 166px; }}
+.site-header.is-condensed .logo-concept-location {{ display: none; }}
 .site-header.is-condensed .header-contact {{ top: .55rem; }}
 .site-header.is-condensed .header-contact small {{ display: none; }}
 .wordmark {{
-  font-size: clamp(2.2rem, 5vw, 3.25rem);
-  font-weight: 800;
-  color: var(--text-blue);
+  display: flex;
+  align-items: center;
+  gap: .75rem;
   text-decoration: none;
-  letter-spacing: -.5px;
-  line-height: 1.1;
-  transition: font-size .22s ease;
+  min-width: 0;
 }}
-.wordmark span {{
+.logo-concept-img {{
   display: block;
-  font-size: .42em;
-  font-weight: 500;
+  width: clamp(190px, 24vw, 265px);
+  height: auto;
+  transition: width .22s ease;
+}}
+.logo-concept-meta {{ display: grid; gap: .3rem; justify-items: start; }}
+.logo-concept-label {{
+  display: inline-block;
+  padding: .22rem .5rem;
+  border: 1px solid #8bcfdf;
+  border-radius: 999px;
+  background: #eaf9fc;
+  color: #005b78;
+  font-size: .66rem;
+  font-weight: 800;
+  line-height: 1.2;
+}}
+.logo-concept-location {{
   color: var(--accent);
-  letter-spacing: .5px;
+  font-size: .78rem;
+  line-height: 1.25;
 }}
 .header-contact {{
   font-size: .95rem;
@@ -436,6 +451,42 @@ main [id] {{ scroll-margin-top: 9rem; }}
 }}
 .contact-card a:hover {{ text-decoration: underline; }}
 .contact-card p {{ font-size: .97rem; line-height: 1.6; }}
+.estimate-panel {{
+  margin-top: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #cbd7df;
+  border-left: 5px solid var(--nav-b);
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,.07);
+}}
+.estimate-panel h3 {{ color: var(--accent); margin-bottom: .35rem; }}
+.inquiry-form {{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}}
+.form-field {{ display: grid; gap: .35rem; }}
+.form-field-full {{ grid-column: 1 / -1; }}
+.form-field label {{ color: var(--accent); font-weight: 700; }}
+.form-field input,
+.form-field select,
+.form-field textarea {{
+  width: 100%;
+  padding: .78rem;
+  border: 1px solid #9eb5c4;
+  border-radius: var(--radius);
+  background: #fff;
+  color: #222;
+  font: inherit;
+}}
+.form-field textarea {{ min-height: 140px; resize: vertical; }}
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {{ outline: 3px solid rgba(24,185,219,.24); border-color: var(--nav-b); }}
+.form-note {{ grid-column: 1 / -1; color: #555; font-size: .9rem; }}
+.inquiry-form .btn {{ justify-self: start; border: 0; cursor: pointer; }}
 
 /* ── Gallery ── */
 .gallery-grid {{
@@ -539,7 +590,7 @@ main [id] {{ scroll-margin-top: 9rem; }}
 .reveal.is-visible {{ opacity: 1; transform: none; }}
 @media (prefers-reduced-motion: reduce) {{
   html {{ scroll-behavior: auto; }}
-  .site-header, .wordmark, .reveal.reveal-pending {{ transition: none; }}
+  .site-header, .logo-concept-img, .reveal.reveal-pending {{ transition: none; }}
   .reveal.reveal-pending {{ opacity: 1; transform: none; }}
 }}
 
@@ -580,7 +631,10 @@ main [id] {{ scroll-margin-top: 9rem; }}
   .hero-media {{ max-width: 620px; width: 100%; }}
 }}
 @media (max-width: 640px) {{
-  .wordmark {{ font-size: clamp(1.9rem, 10vw, 2.4rem); max-width: 100%; }}
+  .wordmark {{ align-items: flex-start; flex-direction: column; max-width: 100%; }}
+  .logo-concept-img {{ width: min(250px, 100%); }}
+  .inquiry-form {{ grid-template-columns: 1fr; }}
+  .form-field-full {{ grid-column: auto; }}
   .site-nav a {{ padding: .6rem .8rem; font-size: .88rem; }}
   .btn-outline {{ margin-left: 0; margin-top: .5rem; }}
   main [id] {{ scroll-margin-top: 12.5rem; }}
@@ -685,12 +739,15 @@ def head_html(page: dict) -> str:
 def site_header_html(current_file: str) -> str:
     return f"""<div class="sticky-shell">
 <header class="site-header" data-sticky-header>
-  <a href="{'#top' if current_file == 'index.html' else 'index.html#top'}" class="wordmark" aria-label="{BUSINESS} — Home">
-    Tep's Pool Services
-    <span>Fort Lauderdale, FL &mdash; Licensed &amp; Insured</span>
+  <a href="{'#top' if current_file == 'index.html' else 'index.html#top'}" class="wordmark" aria-label="{BUSINESS} — new logo concept by Website Rescue — Home">
+    <img class="logo-concept-img" src="assets/logo-concept.svg" alt="Tep's Pool Services — new logo concept by Website Rescue" width="420" height="128" data-asset-lineage="new-design-concept">
+    <span class="logo-concept-meta">
+      <span class="logo-concept-label">New logo concept by Website Rescue</span>
+      <span class="logo-concept-location">Fort Lauderdale, FL &mdash; Licensed &amp; Insured</span>
+    </span>
   </a>
   <div class="header-contact">
-    <a href="tel:+195****1946">{PHONE}</a><br>
+    <a href="tel:+19545271946">{PHONE}</a><br>
     <small>{HOURS}</small>
   </div>
 </header>
@@ -915,9 +972,43 @@ def build_index() -> str:
     <!-- Contact -->
     <section id="contact" class="section-alt">
       <div class="section">
-        <h2 class="section-heading">Contact Us</h2>
+        <h2 class="section-heading">Get a Free Estimate</h2>
         <div class="rule"></div>
-        <p class="section-subhead">Free no-obligation estimates. {HOURS}.</p>
+        <p class="section-subhead">Tell Tep&rsquo;s what your pool needs. Free no-obligation estimates. {HOURS}.</p>
+        <div class="estimate-panel">
+          <h3>Request Pool Service</h3>
+          <p>Send a cleaning, repair, or remodeling inquiry to Tep&rsquo;s verified general email.</p>
+          <form class="inquiry-form" action="mailto:{EMAIL}?subject=Free%20Estimate%20Request%20from%20Website%20Preview" method="post" enctype="text/plain">
+            <div class="form-field">
+              <label for="estimate-name">Name</label>
+              <input id="estimate-name" name="Name" type="text" autocomplete="name" maxlength="120" required>
+            </div>
+            <div class="form-field">
+              <label for="estimate-phone">Phone</label>
+              <input id="estimate-phone" name="Phone" type="tel" autocomplete="tel" maxlength="40" required>
+            </div>
+            <div class="form-field form-field-full">
+              <label for="estimate-email">Email</label>
+              <input id="estimate-email" name="Email" type="email" autocomplete="email" maxlength="254" required>
+            </div>
+            <div class="form-field form-field-full">
+              <label for="estimate-service">Service Needed</label>
+              <select id="estimate-service" name="Service Needed" required>
+                <option value="">Choose a service</option>
+                <option>Weekly Pool Cleaning</option>
+                <option>Pool Repair</option>
+                <option>Pool Remodeling or Resurfacing</option>
+                <option>Other Pool Service</option>
+              </select>
+            </div>
+            <div class="form-field form-field-full">
+              <label for="estimate-message">How can Tep&rsquo;s help?</label>
+              <textarea id="estimate-message" name="Message" maxlength="4000" required></textarea>
+            </div>
+            <p class="form-note">Submitting opens your email app with this request addressed to Tep&rsquo;s verified general email. This preview does not store your information.</p>
+            <button class="btn btn-primary" type="submit">Email My Estimate Request</button>
+          </form>
+        </div>
         <div class="contact-grid">
           <div class="contact-card">
             <h3>Phone</h3>
@@ -1339,7 +1430,11 @@ def main():
         if not src.exists():
             raise FileNotFoundError(f"Required asset missing: {src}")
         shutil.copy2(src, assets_dir / src.name)
-    print(f"  Copied {len(asset_files)} assets to public/assets/")
+    concept_logo = REPO_ROOT / "logo-concept.svg"
+    if not concept_logo.exists():
+        raise FileNotFoundError(f"Required new-design-concept asset missing: {concept_logo}")
+    shutil.copy2(concept_logo, assets_dir / concept_logo.name)
+    print(f"  Copied {len(asset_files) + 1} assets to public/assets/")
 
     # Copy favicon to root (for browsers that look for /favicon.ico)
     shutil.copy2(SRC_ASSETS / "favicon.ico", PUBLIC / "favicon.ico")
@@ -1371,7 +1466,7 @@ def main():
 
     print(f"\nBuild complete → {PUBLIC}/")
     print(f"  Pages:  {len(page_builders)}")
-    print(f"  Assets: {len(asset_files)} + favicon root copy + shared CSS")
+    print(f"  Assets: {len(asset_files) + 1} + favicon root copy + shared CSS/JS")
 
 
 if __name__ == "__main__":

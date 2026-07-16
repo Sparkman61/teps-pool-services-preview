@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 128" role="img" aria-labelledby="title desc">
+  <title id="title">Tep's Pool Services wordmark concept</title>
+  <desc id="desc">A new Website Rescue design concept with a sunlit pool-wave symbol and Tep's Pool Services wordmark.</desc>
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#18B9DB"/>
+      <stop offset="1" stop-color="#0066B3"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8 12)">
+    <circle cx="50" cy="50" r="42" fill="url(#water)"/>
+    <circle cx="67" cy="29" r="9" fill="#FFCC00"/>
+    <path d="M14 49c12-8 24-8 36 0s24 8 36 0v13c-12 8-24 8-36 0s-24-8-36 0z" fill="#fff" opacity=".96"/>
+    <path d="M18 74c10-6 21-6 32 0s22 6 33 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".88"/>
+  </g>
+  <g fill="#0066B3">
+    <text x="112" y="70" font-family="Segoe UI, Arial, sans-serif" font-size="62" font-weight="800" letter-spacing="-2">Tep's</text>
+    <text x="116" y="101" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="5">POOL SERVICES</text>
+  </g>
+  <path d="M115 110h281" stroke="#18B9DB" stroke-width="5" stroke-linecap="round"/>
+</svg>

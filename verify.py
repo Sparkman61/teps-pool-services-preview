@@ -6,6 +6,7 @@ Run: python3 verify.py
 Exits 0 on all-pass, 1 on any failure.
 """
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -21,6 +22,7 @@ EXPECTED_FILES = [
     "assets/gallery_hero_1.jpg",
     "assets/gallery_hero_2.jpg",
     "assets/gallery_hero_3.jpg",
+    "assets/logo-concept.svg",
     "assets/css/shared.css",
     "assets/js/shared.js",
 ]
@@ -92,6 +94,33 @@ if '.concept-banner {' in (PUBLIC / 'assets/css/shared.css').read_text(encoding=
     ok("shared CSS: concept banner rule")
 else:
     fail("shared CSS: concept banner rule missing")
+
+
+# ── 2b. Authorized new-logo-concept lineage ───────────────────────────────────
+print("\n[2b] New Tep's wordmark concept lineage")
+source = json.loads((Path.home() / "pitch-pipeline/01_scraped/teps-pool-services.json").read_text())
+if source.get("logo_path") is None:
+    ok("Stage 1 logo_path remains null")
+else:
+    fail("Stage 1 logo_path must remain null", repr(source.get("logo_path")))
+logo = (PUBLIC / "assets/logo-concept.svg").read_text(encoding="utf-8")
+if "Tep's Pool Services wordmark concept" in logo and "Website Rescue design concept" in logo:
+    ok("logo-concept.svg explicitly identifies its new-design origin")
+else:
+    fail("logo-concept.svg concept metadata missing")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    markers = (
+        'src="assets/logo-concept.svg"',
+        'data-asset-lineage="new-design-concept"',
+        'New logo concept by Website Rescue',
+        'alt="Tep\'s Pool Services — new logo concept by Website Rescue"',
+        'aria-label="Tep\'s Pool Services — new logo concept by Website Rescue — Home"',
+    )
+    if all(marker in html for marker in markers):
+        ok(f"{fname}: new logo concept is used and visibly labeled")
+    else:
+        fail(f"{fname}: new logo concept lineage or visible label missing")
 
 
 # ── 3. Shared CSS and no inline presentation/behavior ─────────────────────────
@@ -481,6 +510,39 @@ for label, pattern in contact_checks.items():
         fail(f"index.html: {label} missing")
 
 
+# ── 17b. Mandatory functional vertical-specific inquiry form ──────────────────
+print("\n[17b] Functional Get a Free Estimate form")
+form_match = re.search(r'<form class="inquiry-form"([\s\S]*?)</form>', index_html, re.I)
+if not form_match:
+    fail("index.html: inquiry form missing")
+else:
+    form = form_match.group(0)
+    expected_action = 'action="mailto:tepspoolserviceinc@gmail.com?subject=Free%20Estimate%20Request%20from%20Website%20Preview"'
+    for marker in (expected_action, 'method="post"', 'enctype="text/plain"', 'type="submit">Email My Estimate Request</button>'):
+        if marker in form:
+            ok(f"index.html form: {marker[:48]}")
+        else:
+            fail("index.html form wiring", marker)
+    for field in ("Name", "Phone", "Email", "Service Needed", "Message"):
+        if re.search(rf'name="{re.escape(field)}"[^>]*required', form, re.I):
+            ok(f"index.html form: required {field} field")
+        else:
+            fail(f"index.html form: required {field} field missing")
+    if "Get a Free Estimate" in index_html and "Request Pool Service" in index_html:
+        ok("index.html: vertical-specific form naming")
+    else:
+        fail("index.html: vertical-specific form naming missing")
+    if "verified general email" in form and "This preview does not store your information" in form:
+        ok("index.html: submission routing and privacy note disclosed")
+    else:
+        fail("index.html: submission routing/privacy disclosure missing")
+    shared_behavior = (PUBLIC / "assets/js/shared.js").read_text(encoding="utf-8")
+    if "preventDefault" not in index_html and "preventDefault" not in shared_behavior:
+        ok("index.html: form submission is not intercepted")
+    else:
+        fail("index.html: form submission is intercepted")
+
+
 # ── 18. robots.txt present and well-formed ────────────────────────────────────
 print("\n[18] robots.txt")
 robots_file = PUBLIC / "robots.txt"
@@ -557,8 +619,8 @@ else:
     fail("index.html: verified gallery hero image missing or lacks alt text")
 
 
-# ── 22. Original bright pool-service palette and prominent text wordmark ───────
-print("\n[22] Brand palette and wordmark prominence")
+# ── 22. Original bright palette and prominent authorized logo concept ─────────
+print("\n[22] Brand palette and logo-concept prominence")
 build_source = (Path(__file__).parent / "build.py").read_text(encoding="utf-8")
 for color in ("#18B9DB", "#0094B8", "#0066B3", "#495167"):
     if color in build_source:
@@ -569,10 +631,10 @@ if "background: linear-gradient(135deg, var(--nav-a) 0%, var(--nav-b) 100%)" in 
     ok("build.py: hero and page heroes use the original aqua/teal gradient")
 else:
     fail("build.py: hero still uses the dark template gradient")
-if "font-size: clamp(2.2rem, 5vw, 3.25rem)" in build_source:
-    ok("build.py: HTML wordmark is prominently sized")
+if "width: clamp(190px, 24vw, 265px)" in build_source and 'class="logo-concept-img"' in build_source:
+    ok("build.py: new logo concept is prominently sized")
 else:
-    fail("build.py: HTML wordmark remains undersized")
+    fail("build.py: new logo concept is missing or undersized")
 
 
 # ── Summary ───────────────────────────────────────────────────────────────────

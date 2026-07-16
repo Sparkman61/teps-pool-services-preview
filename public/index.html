@@ -26,12 +26,15 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="sticky-shell">
 <header class="site-header" data-sticky-header>
-  <a href="#top" class="wordmark" aria-label="Tep's Pool Services — Home">
-    Tep's Pool Services
-    <span>Fort Lauderdale, FL &mdash; Licensed &amp; Insured</span>
+  <a href="#top" class="wordmark" aria-label="Tep's Pool Services — new logo concept by Website Rescue — Home">
+    <img class="logo-concept-img" src="assets/logo-concept.svg" alt="Tep's Pool Services — new logo concept by Website Rescue" width="420" height="128" data-asset-lineage="new-design-concept">
+    <span class="logo-concept-meta">
+      <span class="logo-concept-label">New logo concept by Website Rescue</span>
+      <span class="logo-concept-location">Fort Lauderdale, FL &mdash; Licensed &amp; Insured</span>
+    </span>
   </a>
   <div class="header-contact">
-    <a href="tel:+195****1946">(954) 527-1946</a><br>
+    <a href="tel:+19545271946">(954) 527-1946</a><br>
     <small>Open 24 hours (as listed on Google Business Profile)</small>
   </div>
 </header>
@@ -145,9 +148,43 @@
     <!-- Contact -->
     <section id="contact" class="section-alt">
       <div class="section">
-        <h2 class="section-heading">Contact Us</h2>
+        <h2 class="section-heading">Get a Free Estimate</h2>
         <div class="rule"></div>
-        <p class="section-subhead">Free no-obligation estimates. Open 24 hours (as listed on Google Business Profile).</p>
+        <p class="section-subhead">Tell Tep&rsquo;s what your pool needs. Free no-obligation estimates. Open 24 hours (as listed on Google Business Profile).</p>
+        <div class="estimate-panel">
+          <h3>Request Pool Service</h3>
+          <p>Send a cleaning, repair, or remodeling inquiry to Tep&rsquo;s verified general email.</p>
+          <form class="inquiry-form" action="mailto:tepspoolserviceinc@gmail.com?subject=Free%20Estimate%20Request%20from%20Website%20Preview" method="post" enctype="text/plain">
+            <div class="form-field">
+              <label for="estimate-name">Name</label>
+              <input id="estimate-name" name="Name" type="text" autocomplete="name" maxlength="120" required>
+            </div>
+            <div class="form-field">
+              <label for="estimate-phone">Phone</label>
+              <input id="estimate-phone" name="Phone" type="tel" autocomplete="tel" maxlength="40" required>
+            </div>
+            <div class="form-field form-field-full">
+              <label for="estimate-email">Email</label>
+              <input id="estimate-email" name="Email" type="email" autocomplete="email" maxlength="254" required>
+            </div>
+            <div class="form-field form-field-full">
+              <label for="estimate-service">Service Needed</label>
+              <select id="estimate-service" name="Service Needed" required>
+                <option value="">Choose a service</option>
+                <option>Weekly Pool Cleaning</option>
+                <option>Pool Repair</option>
+                <option>Pool Remodeling or Resurfacing</option>
+                <option>Other Pool Service</option>
+              </select>
+            </div>
+            <div class="form-field form-field-full">
+              <label for="estimate-message">How can Tep&rsquo;s help?</label>
+              <textarea id="estimate-message" name="Message" maxlength="4000" required></textarea>
+            </div>
+            <p class="form-note">Submitting opens your email app with this request addressed to Tep&rsquo;s verified general email. This preview does not store your information.</p>
+            <button class="btn btn-primary" type="submit">Email My Estimate Request</button>
+          </form>
+        </div>
         <div class="contact-grid">
           <div class="contact-card">
             <h3>Phone</h3>
