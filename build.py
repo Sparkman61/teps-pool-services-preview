@@ -176,6 +176,10 @@ body {{
 .skip-link:focus {{ top: 0; }}
 
 /* ── Site header / wordmark ── */
+.sticky-shell {{
+  position: sticky; top: 0; z-index: 90;
+  box-shadow: 0 4px 18px rgba(0,0,0,.12);
+}}
 .site-header {{
   background: var(--bg);
   padding: 1.25rem 22rem .85rem 1.5rem;
@@ -183,7 +187,12 @@ body {{
   flex-wrap: wrap; gap: .5rem;
   border-bottom: 2px solid {COLORS['footer']};
   position: relative;
+  transition: padding .22s ease;
 }}
+.site-header.is-condensed {{ padding-top: .45rem; padding-bottom: .35rem; }}
+.site-header.is-condensed .wordmark {{ font-size: clamp(1.55rem, 3vw, 2rem); }}
+.site-header.is-condensed .header-contact {{ top: .55rem; }}
+.site-header.is-condensed .header-contact small {{ display: none; }}
 .wordmark {{
   font-size: clamp(2.2rem, 5vw, 3.25rem);
   font-weight: 800;
@@ -191,6 +200,7 @@ body {{
   text-decoration: none;
   letter-spacing: -.5px;
   line-height: 1.1;
+  transition: font-size .22s ease;
 }}
 .wordmark span {{
   display: block;
@@ -239,6 +249,8 @@ body {{
 .site-nav a[aria-current="page"] {{
   background: rgba(0,0,0,.2);
 }}
+.site-header.is-condensed + .site-nav a {{ padding-top: .5rem; padding-bottom: .5rem; }}
+main [id] {{ scroll-margin-top: 9rem; }}
 
 /* ── Layout ── */
 .container {{
@@ -512,6 +524,25 @@ body {{
   font-weight: 700;
 }}
 
+/* ── Casual-tier wave and progressive reveal ── */
+.hero-divider {{
+  height: 36px; overflow: hidden; line-height: 0;
+  background: linear-gradient(135deg, var(--nav-a), var(--nav-b));
+}}
+.hero-divider svg {{ display: block; width: 100%; height: 100%; }}
+.hero-divider path {{ fill: var(--bg); }}
+.reveal {{ opacity: 1; transform: none; }}
+.reveal.reveal-pending {{
+  opacity: 0; transform: translateY(14px);
+  transition: opacity .42s ease, transform .42s ease;
+}}
+.reveal.is-visible {{ opacity: 1; transform: none; }}
+@media (prefers-reduced-motion: reduce) {{
+  html {{ scroll-behavior: auto; }}
+  .site-header, .wordmark, .reveal.reveal-pending {{ transition: none; }}
+  .reveal.reveal-pending {{ opacity: 1; transform: none; }}
+}}
+
 /* ── Footer ── */
 .site-footer {{
   background: var(--footer);
@@ -552,8 +583,57 @@ body {{
   .wordmark {{ font-size: clamp(1.9rem, 10vw, 2.4rem); max-width: 100%; }}
   .site-nav a {{ padding: .6rem .8rem; font-size: .88rem; }}
   .btn-outline {{ margin-left: 0; margin-top: .5rem; }}
+  main [id] {{ scroll-margin-top: 12.5rem; }}
 }}
 """
+
+JS = r"""(() => {
+  const header = document.querySelector('[data-sticky-header]');
+  if (header) {
+    const syncHeader = () => header.classList.toggle('is-condensed', window.scrollY > 48);
+    syncHeader();
+    window.addEventListener('scroll', syncHeader, { passive: true });
+  }
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion || !('IntersectionObserver' in window)) return;
+
+  const targets = [...document.querySelectorAll('main > section:not(.hero), main > .section')];
+  const pending = new Set(targets);
+  targets.forEach((target) => target.classList.add('reveal', 'reveal-pending'));
+
+  const reveal = (target) => {
+    if (!pending.delete(target)) return;
+    target.classList.remove('reveal-pending');
+    target.classList.add('is-visible');
+    observer.unobserve(target);
+    if (!pending.size) {
+      window.removeEventListener('scroll', revealPassed);
+      window.removeEventListener('hashchange', revealPassed);
+    }
+  };
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) reveal(entry.target);
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -24px' });
+  const revealPassed = () => pending.forEach((target) => {
+    if (target.getBoundingClientRect().top < window.innerHeight * 0.92) reveal(target);
+  });
+
+  targets.forEach((target) => observer.observe(target));
+  revealPassed();
+  window.addEventListener('scroll', revealPassed, { passive: true });
+  window.addEventListener('hashchange', revealPassed);
+})();
+"""
+
+WAVE_DIVIDER = """<div class="hero-divider hero-divider--wave" aria-hidden="true">
+  <svg viewBox="0 0 1440 72" preserveAspectRatio="none" focusable="false">
+    <path d="M0,24 C240,72 480,0 720,30 C960,60 1200,6 1440,36 L1440,72 L0,72 Z"></path>
+  </svg>
+</div>"""
+
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -602,17 +682,54 @@ def head_html(page: dict) -> str:
 </head>"""
 
 
-def site_header_html() -> str:
-    return f"""<header class="site-header">
-  <a href="#top" class="wordmark" aria-label="{BUSINESS} — Home">
+def site_header_html(current_file: str) -> str:
+    return f"""<div class="sticky-shell">
+<header class="site-header" data-sticky-header>
+  <a href="{'#top' if current_file == 'index.html' else 'index.html#top'}" class="wordmark" aria-label="{BUSINESS} — Home">
     Tep's Pool Services
     <span>Fort Lauderdale, FL &mdash; Licensed &amp; Insured</span>
   </a>
   <div class="header-contact">
-    <a href="tel:+19545271946">{PHONE}</a><br>
+    <a href="tel:+195****1946">{PHONE}</a><br>
     <small>{HOURS}</small>
   </div>
-</header>"""
+</header>
+{nav_html(current_file)}
+</div>"""
+
+
+def element_end(content: str, start: int, tag: str) -> int:
+    """Return the index after a balanced HTML element's closing tag."""
+    if start < 0:
+        raise ValueError(f"page is missing its {tag} hero")
+    cursor = start
+    depth = 0
+    opener = f"<{tag}"
+    closer = f"</{tag}>"
+    while True:
+        next_open = content.find(opener, cursor)
+        next_close = content.find(closer, cursor)
+        if next_close < 0:
+            raise ValueError(f"page has an unclosed {tag} hero")
+        if 0 <= next_open < next_close:
+            depth += 1
+            cursor = content.find(">", next_open) + 1
+            continue
+        depth -= 1
+        cursor = next_close + len(closer)
+        if depth == 0:
+            return cursor
+
+
+def add_casual_wave(content: str) -> str:
+    """Place one casual-tier SVG wave immediately after the first hero."""
+    hero_start = content.find('<section class="hero">')
+    tag = "section"
+    if hero_start < 0:
+        hero_start = content.find('<div class="page-hero">')
+        tag = "div"
+    insert_at = element_end(content, hero_start, tag)
+    return content[:insert_at] + "\n" + WAVE_DIVIDER + content[insert_at:]
 
 
 def concept_banner_html() -> str:
@@ -648,7 +765,8 @@ def footer_html() -> str:
   <div class="footer-bottom">
     Tep's Pool Services Inc. &nbsp;&bull;&nbsp; License {LICENSE}
   </div>
-</footer>"""
+</footer>
+<script src="assets/js/shared.js" defer></script>"""
 
 
 def jsonld_local_business() -> str:
@@ -708,8 +826,7 @@ def build_index() -> str:
 <body id="top">
   {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {site_header_html()}
-  {nav_html("index.html")}
+  {site_header_html("index.html")}
 
   <main id="main-content">
     <!-- Hero -->
@@ -837,8 +954,7 @@ def build_about() -> str:
 <body id="top">
   {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {site_header_html()}
-  {nav_html("about.html")}
+  {site_header_html("about.html")}
 
   <main id="main-content">
     <div class="page-hero">
@@ -907,8 +1023,7 @@ def build_weekly() -> str:
 <body id="top">
   {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {site_header_html()}
-  {nav_html("weekly.html")}
+  {site_header_html("weekly.html")}
 
   <main id="main-content">
     <div class="page-hero">
@@ -972,8 +1087,7 @@ def build_remodeling() -> str:
 <body id="top">
   {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {site_header_html()}
-  {nav_html("remodeling.html")}
+  {site_header_html("remodeling.html")}
 
   <main id="main-content">
     <div class="page-hero">
@@ -1037,8 +1151,7 @@ def build_repair() -> str:
 <body id="top">
   {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {site_header_html()}
-  {nav_html("repair.html")}
+  {site_header_html("repair.html")}
 
   <main id="main-content">
     <div class="page-hero">
@@ -1083,8 +1196,7 @@ def build_specials() -> str:
 <body id="top">
   {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {site_header_html()}
-  {nav_html("specials.html")}
+  {site_header_html("specials.html")}
 
   <main id="main-content">
     <div class="page-hero">
@@ -1148,8 +1260,7 @@ def build_gallery() -> str:
 <body id="top">
   {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {site_header_html()}
-  {nav_html("gallery.html")}
+  {site_header_html("gallery.html")}
 
   <main id="main-content">
     <div class="page-hero">
@@ -1215,6 +1326,8 @@ def main():
     assets_dir.mkdir()
     css_dir = assets_dir / "css"
     css_dir.mkdir()
+    js_dir = assets_dir / "js"
+    js_dir.mkdir()
 
     asset_files = [
         SRC_ASSETS / "favicon.ico",
@@ -1231,9 +1344,10 @@ def main():
     # Copy favicon to root (for browsers that look for /favicon.ico)
     shutil.copy2(SRC_ASSETS / "favicon.ico", PUBLIC / "favicon.ico")
 
-    # One generated shared stylesheet for every page; no behavior CSS is inlined.
+    # Generated shared presentation and progressive behavior assets.
     (css_dir / "shared.css").write_text(CSS.strip() + "\n", encoding="utf-8")
-    print("  Built public/assets/css/shared.css")
+    (js_dir / "shared.js").write_text(JS.strip() + "\n", encoding="utf-8")
+    print("  Built public/assets/css/shared.css and public/assets/js/shared.js")
 
     # Build pages
     page_builders = [
@@ -1246,7 +1360,7 @@ def main():
         ("gallery.html",    build_gallery()),
     ]
     for filename, content in page_builders:
-        (PUBLIC / filename).write_text(content, encoding="utf-8")
+        (PUBLIC / filename).write_text(add_casual_wave(content), encoding="utf-8")
         print(f"  Built public/{filename}")
 
     # Static files

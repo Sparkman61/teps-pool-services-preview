@@ -22,6 +22,7 @@ EXPECTED_FILES = [
     "assets/gallery_hero_2.jpg",
     "assets/gallery_hero_3.jpg",
     "assets/css/shared.css",
+    "assets/js/shared.js",
 ]
 
 HTML_FILES = [f for f in EXPECTED_FILES if f.endswith(".html")]
@@ -108,6 +109,14 @@ for fname in HTML_FILES:
     else:
         fail(f"{fname}: stylesheet links", repr(stylesheets))
 
+    external_scripts = re.findall(
+        r'<script\b[^>]*src=["\']([^"\']+)["\'][^>]*></script>', html, re.I,
+    )
+    if external_scripts == ["assets/js/shared.js"]:
+        ok(f"{fname}: exactly one shared behavior script")
+    else:
+        fail(f"{fname}: shared behavior scripts", repr(external_scripts))
+
     inline_styles = re.findall(r'<style\b[^>]*>.*?</style>', html, re.I | re.S)
     if inline_styles:
         fail(f"{fname}: inline <style> forbidden", f"found {len(inline_styles)}")
@@ -136,7 +145,52 @@ for fname in HTML_FILES:
         ok(f"{fname}: no inline behavior scripts (JSON-LD allowed)")
 
 
-# ── 2. Exactly one H1 per page ────────────────────────────────────────────────
+# ── 4. Casual-tier UX polish and progressive enhancement ──────────────────────
+print("\n[4] Casual-tier UX polish")
+shared_css = (PUBLIC / "assets/css/shared.css").read_text(encoding="utf-8")
+shared_js = (PUBLIC / "assets/js/shared.js").read_text(encoding="utf-8")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if 'data-presentation-tier="casual"' in html:
+        ok(f"{fname}: casual tier declared")
+    else:
+        fail(f"{fname}: casual tier missing")
+    if html.count('class="hero-divider hero-divider--wave"') == 1 and '<svg viewBox="0 0 1440 72"' in html:
+        ok(f"{fname}: one SVG wave divider")
+    else:
+        fail(f"{fname}: casual wave divider missing or duplicated")
+    if html.count("data-sticky-header") == 1:
+        ok(f"{fname}: one condensing-header target")
+    else:
+        fail(f"{fname}: condensing-header target count")
+
+ux_requirements = {
+    "sticky header CSS": ".sticky-shell {",
+    "condensed header CSS": ".site-header.is-condensed {",
+    "no-JS reveal visibility": ".reveal { opacity: 1; transform: none; }",
+    "reduced-motion CSS": "prefers-reduced-motion: reduce",
+}
+for label, marker in ux_requirements.items():
+    if marker in shared_css:
+        ok(label)
+    else:
+        fail(label, f"missing {marker!r}")
+
+js_requirements = {
+    "header scroll behavior": "classList.toggle('is-condensed'",
+    "scroll reveal observer": "new IntersectionObserver",
+    "reduced-motion behavior": "prefers-reduced-motion: reduce",
+    "reveal progressive class": "classList.add('reveal', 'reveal-pending')",
+    "skipped-content reveal guard": "const revealPassed = () =>",
+}
+for label, marker in js_requirements.items():
+    if marker in shared_js:
+        ok(label)
+    else:
+        fail(label, f"missing {marker!r}")
+
+
+# ── 5. Exactly one H1 per page ────────────────────────────────────────────────
 print("\n[2] H1 count (must be exactly 1 per page)")
 for fname in HTML_FILES:
     html = read_html(fname)
