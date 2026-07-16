@@ -20,6 +20,7 @@ data = json.loads(JSON_FILE.read_text())
 
 BUSINESS    = data["business_name"]          # "Tep's Pool Services"
 ORIGINAL_SITE_URL = data["source_url"]
+PRESENTATION_TIER = "casual"  # consumer pool-service vertical; structural only
 PHONE       = data["phone"]                  # "(954) 527-1946"
 EMAIL       = data["contact_email"]          # "tepspoolserviceinc@gmail.com"
 BILL_EMAIL  = data["billing_email"]          # "Billing@tepspoolservice.com"
@@ -568,7 +569,7 @@ def head_html(page: dict) -> str:
     canon = page["canonical"]
     og_img = page["og_image"]
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-presentation-tier="{PRESENTATION_TIER}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -588,7 +589,7 @@ def head_html(page: dict) -> str:
   <meta name="twitter:title"       content="{title}">
   <meta name="twitter:description" content="{desc}">
   <meta name="twitter:image"       content="{og_img}">
-  <style>{CSS}</style>
+  <link rel="stylesheet" href="assets/css/shared.css">
 </head>"""
 
 
@@ -1203,6 +1204,8 @@ def main():
     # Copy verified assets
     assets_dir = PUBLIC / "assets"
     assets_dir.mkdir()
+    css_dir = assets_dir / "css"
+    css_dir.mkdir()
 
     asset_files = [
         SRC_ASSETS / "favicon.ico",
@@ -1218,6 +1221,10 @@ def main():
 
     # Copy favicon to root (for browsers that look for /favicon.ico)
     shutil.copy2(SRC_ASSETS / "favicon.ico", PUBLIC / "favicon.ico")
+
+    # One generated shared stylesheet for every page; no behavior CSS is inlined.
+    (css_dir / "shared.css").write_text(CSS.strip() + "\n", encoding="utf-8")
+    print("  Built public/assets/css/shared.css")
 
     # Build pages
     page_builders = [
@@ -1241,7 +1248,7 @@ def main():
 
     print(f"\nBuild complete → {PUBLIC}/")
     print(f"  Pages:  {len(page_builders)}")
-    print(f"  Assets: {len(asset_files)} + favicon root copy")
+    print(f"  Assets: {len(asset_files)} + favicon root copy + shared CSS")
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ EXPECTED_FILES = [
     "assets/gallery_hero_1.jpg",
     "assets/gallery_hero_2.jpg",
     "assets/gallery_hero_3.jpg",
+    "assets/css/shared.css",
 ]
 
 HTML_FILES = [f for f in EXPECTED_FILES if f.endswith(".html")]
@@ -86,10 +87,47 @@ for fname in HTML_FILES:
     else:
         fail(f"{fname}: banner placement")
 
-if '.concept-banner {' in (Path(__file__).parent / 'build.py').read_text():
+if '.concept-banner {' in (PUBLIC / 'assets/css/shared.css').read_text(encoding='utf-8'):
     ok("shared CSS: concept banner rule")
 else:
     fail("shared CSS: concept banner rule missing")
+
+
+# ── 3. Shared CSS and no inline presentation/behavior ─────────────────────────
+print("\n[3] Shared CSS and no inline presentation/behavior")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    stylesheets = re.findall(
+        r'<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)["\'][^>]*>',
+        html, re.I,
+    )
+    if stylesheets == ["assets/css/shared.css"]:
+        ok(f"{fname}: exactly one shared stylesheet")
+    else:
+        fail(f"{fname}: stylesheet links", repr(stylesheets))
+
+    inline_styles = re.findall(r'<style\b[^>]*>.*?</style>', html, re.I | re.S)
+    if inline_styles:
+        fail(f"{fname}: inline <style> forbidden", f"found {len(inline_styles)}")
+    else:
+        ok(f"{fname}: no inline <style>")
+
+    scripts = re.findall(r'<script\b([^>]*)>(.*?)</script>', html, re.I | re.S)
+    bad_inline_scripts = []
+    for attrs, body in scripts:
+        if re.search(r'\bsrc=["\'][^"\']+["\']', attrs, re.I):
+            continue
+        script_type = re.search(r'\btype=["\']([^"\']+)["\']', attrs, re.I)
+        if script_type and script_type.group(1).lower() == "application/ld+json":
+            continue
+        if body.strip():
+            bad_inline_scripts.append(body.strip()[:80])
+    if bad_inline_scripts:
+        fail(f"{fname}: inline behavior <script> forbidden", repr(bad_inline_scripts))
+    else:
+        ok(f"{fname}: no inline behavior scripts (JSON-LD allowed)")
 
 
 # ── 2. Exactly one H1 per page ────────────────────────────────────────────────
