@@ -114,6 +114,12 @@ for fname in HTML_FILES:
     else:
         ok(f"{fname}: no inline <style>")
 
+    style_attributes = re.findall(r'\sstyle=["\'][^"\']*["\']', html, re.I)
+    if style_attributes:
+        fail(f"{fname}: presentation style= attributes forbidden", repr(style_attributes))
+    else:
+        ok(f"{fname}: no presentation style= attributes")
+
     scripts = re.findall(r'<script\b([^>]*)>(.*?)</script>', html, re.I | re.S)
     bad_inline_scripts = []
     for attrs, body in scripts:

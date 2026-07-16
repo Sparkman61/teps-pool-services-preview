@@ -251,6 +251,15 @@ body {{
 .section-alt {{
   background: var(--gray-light);
 }}
+.mt-05 {{ margin-top: .5rem; }}
+.mt-15 {{ margin-top: 1.5rem; }}
+.mt-2 {{ margin-top: 2rem; }}
+.mt-25 {{ margin-top: 2.5rem; }}
+.mt-3 {{ margin-top: 3rem; }}
+.mb-1 {{ margin-bottom: 1rem; }}
+.text-center {{ text-align: center; }}
+.contact-link {{ color: var(--text-blue); }}
+.contact-link-strong {{ color: var(--text-blue); font-weight: 700; }}
 
 /* ── Hero ── */
 .hero {{
@@ -737,10 +746,10 @@ def build_index() -> str:
         <div class="services-grid">
           {service_cards}
         </div>
-        <p style="margin-top:1.5rem;">
+        <p class="mt-15">
           <a href="weekly.html" class="btn btn-accent">Weekly Cleaning Details</a>
           &nbsp;
-          <a href="repair.html" class="btn btn-accent" style="margin-top:.5rem">Repair Services</a>
+          <a href="repair.html" class="btn btn-accent mt-05">Repair Services</a>
         </p>
       </div>
     </section>
@@ -840,13 +849,13 @@ def build_about() -> str:
     <div class="section">
       <h2 class="section-heading">Our Story</h2>
       <div class="rule"></div>
-      <p style="margin-bottom:1rem;">
+      <p class="mb-1">
         Tep&rsquo;s Pool Services has been keeping Fort Lauderdale pools pristine for more than
         ten years. Customers who have relied on us since the beginning continue to praise the
         same consistent, professional service they received on day one &mdash; the same technicians,
         the same attention to detail, and the same genuine care for every pool we service.
       </p>
-      <p style="margin-bottom:1rem;">
+      <p class="mb-1">
         We are a licensed and insured pool contractor serving residential and commercial customers
         throughout the Fort Lauderdale area. Our state contractor license (<strong>{LICENSE}</strong>)
         reflects our commitment to professional standards and legal compliance.
@@ -856,7 +865,7 @@ def build_about() -> str:
         reliability, and a 4.9-star reputation to every job.
       </p>
 
-      <div style="margin-top:2.5rem;">
+      <div class="mt-25">
         <h2 class="section-heading">Our Credentials</h2>
         <div class="rule"></div>
         <div class="contact-grid">
@@ -879,7 +888,7 @@ def build_about() -> str:
         </div>
       </div>
 
-      <div style="margin-top:2.5rem; text-align:center;">
+      <div class="mt-25 text-center">
         <a href="index.html#contact" class="btn btn-primary">Contact Us</a>
         &nbsp;
         <a href="index.html#services" class="btn btn-accent">View Services</a>
@@ -939,12 +948,12 @@ def build_weekly() -> str:
         <li>Leave written service report</li>
       </ul>
 
-      <p style="margin-top:2rem;">
+      <p class="mt-2">
         Consistent service from the same trusted technician means we know your equipment and
         catch problems early &mdash; before they become costly repairs.
       </p>
 
-      <div style="margin-top:2rem; text-align:center;">
+      <div class="mt-2 text-center">
         <a href="index.html#contact" class="btn btn-primary">Request a Free Estimate</a>
         &nbsp;
         <a href="specials.html" class="btn btn-accent">See Our Specials</a>
@@ -992,7 +1001,7 @@ def build_remodeling() -> str:
         <li>Free no-obligation estimates</li>
       </ul>
 
-      <div style="margin-top:2.5rem;">
+      <div class="mt-25">
         <h2 class="section-heading">See Our Work</h2>
         <div class="rule"></div>
         <p class="section-subhead">Browse real project photos in our gallery.</p>
@@ -1050,12 +1059,12 @@ def build_repair() -> str:
         {items}
       </ul>
 
-      <p style="margin-top:2rem;">
+      <p class="mt-2">
         Not sure what&rsquo;s wrong? Call us at <a href="tel:+19545271946">{PHONE}</a>.
         We&rsquo;ll diagnose the issue and give you a straight answer.
       </p>
 
-      <div style="margin-top:2rem; text-align:center;">
+      <div class="mt-2 text-center">
         <a href="index.html#contact" class="btn btn-primary">Request Service</a>
         &nbsp;
         <a href="weekly.html" class="btn btn-accent">Explore Weekly Cleaning</a>
@@ -1097,16 +1106,16 @@ def build_specials() -> str:
         <a href="index.html#contact" class="btn btn-outline">Contact Us to Learn More</a>
       </div>
 
-      <div style="margin-top:3rem;">
+      <div class="mt-3">
         <h2 class="section-heading">Free No-Obligation Estimates</h2>
         <div class="rule"></div>
-        <p style="margin-bottom:1rem;">
+        <p class="mb-1">
           Whether you&rsquo;re interested in weekly pool cleaning, remodeling, or a repair,
           Tep&rsquo;s Pool Services provides free estimates with no pressure and no obligation.
         </p>
         <p>
-          Call us at <a href="tel:+19545271946" style="color:var(--text-blue);font-weight:700;">{PHONE}</a>
-          or email <a href="mailto:{EMAIL}" style="color:var(--text-blue);">{EMAIL}</a>.
+          Call us at <a href="tel:+19545271946" class="contact-link-strong">{PHONE}</a>
+          or email <a href="mailto:{EMAIL}" class="contact-link">{EMAIL}</a>.
         </p>
       </div>
     </div>
@@ -1155,7 +1164,7 @@ def build_gallery() -> str:
         {figures}
       </div>
 
-      <div style="margin-top:2.5rem; text-align:center;">
+      <div class="mt-25 text-center">
         <a href="remodeling.html" class="btn btn-accent">Remodeling Services</a>
         &nbsp;
         <a href="index.html#contact" class="btn btn-primary">Request a Free Estimate</a>
