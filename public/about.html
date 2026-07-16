@@ -399,13 +399,16 @@ body {
 }
 
 /* ── Responsive ── */
+@media (max-width: 900px) {
+  .site-header { flex-direction: column; align-items: flex-start; }
+  .header-contact { text-align: left; width: 100%; overflow-wrap: anywhere; }
+}
 @media (max-width: 800px) {
   .hero-inner { grid-template-columns: 1fr; }
   .hero-media { max-width: 620px; width: 100%; }
 }
 @media (max-width: 640px) {
-  .site-header { flex-direction: column; align-items: flex-start; }
-  .header-contact { text-align: left; }
+  .wordmark { font-size: clamp(1.9rem, 10vw, 2.4rem); max-width: 100%; }
   .site-nav a { padding: .6rem .8rem; font-size: .88rem; }
   .btn-outline { margin-left: 0; margin-top: .5rem; }
 }
