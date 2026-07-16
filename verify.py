@@ -427,6 +427,24 @@ else:
     fail("index.html: verified gallery hero image missing or lacks alt text")
 
 
+# ── 22. Original bright pool-service palette and prominent text wordmark ───────
+print("\n[22] Brand palette and wordmark prominence")
+build_source = (Path(__file__).parent / "build.py").read_text(encoding="utf-8")
+for color in ("#18B9DB", "#0094B8", "#0066B3", "#495167"):
+    if color in build_source:
+        ok(f"build.py: verified Stage 1 color {color} present")
+    else:
+        fail(f"build.py: verified Stage 1 color {color} missing")
+if "background: linear-gradient(135deg, var(--nav-a) 0%, var(--nav-b) 100%)" in build_source:
+    ok("build.py: hero and page heroes use the original aqua/teal gradient")
+else:
+    fail("build.py: hero still uses the dark template gradient")
+if "font-size: clamp(2.2rem, 5vw, 3.25rem)" in build_source:
+    ok("build.py: HTML wordmark is prominently sized")
+else:
+    fail("build.py: HTML wordmark remains undersized")
+
+
 # ── Summary ───────────────────────────────────────────────────────────────────
 print("\n" + "=" * 60)
 print(f"RESULTS: {len(PASSES)} passed, {len(FAILURES)} failed")
