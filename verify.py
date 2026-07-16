@@ -29,6 +29,7 @@ FAILURES = []
 PASSES   = []
 
 BASE_URL = "https://teps-pool-services-preview.pages.dev"
+ORIGINAL_SITE_URL = "http://www.tepspoolservice.com/"
 
 
 def fail(check: str, detail: str = ""):
@@ -58,6 +59,37 @@ for f in EXPECTED_FILES:
         ok(f"{f} exists")
     else:
         fail(f"{f} exists", "file not found")
+
+
+# ── 2. Mandatory concept banner ───────────────────────────────────────────────
+print("\n[2] Mandatory concept banner")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    if not html:
+        continue
+    banners = re.findall(r'<div class="concept-banner">(.*?)</div>', html, re.I | re.S)
+    if len(banners) != 1:
+        fail(f"{fname}: concept banner count", f"found {len(banners)}")
+        continue
+    plain = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', banners[0])).strip()
+    if "This is a free concept redesign — Tep's Pool Services' actual site is at" in plain:
+        ok(f"{fname}: concept banner wording")
+    else:
+        fail(f"{fname}: concept banner wording", plain)
+    links = re.findall(r'href="([^"]+)"', banners[0], re.I)
+    if links == [ORIGINAL_SITE_URL]:
+        ok(f"{fname}: exact original-site link")
+    else:
+        fail(f"{fname}: concept banner link", repr(links))
+    if re.search(r'<body[^>]*>\s*<div class="concept-banner">', html, re.I):
+        ok(f"{fname}: banner first in body")
+    else:
+        fail(f"{fname}: banner placement")
+
+if '.concept-banner {' in (Path(__file__).parent / 'build.py').read_text():
+    ok("shared CSS: concept banner rule")
+else:
+    fail("shared CSS: concept banner rule missing")
 
 
 # ── 2. Exactly one H1 per page ────────────────────────────────────────────────

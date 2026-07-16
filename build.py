@@ -19,6 +19,7 @@ PUBLIC      = REPO_ROOT / "public"
 data = json.loads(JSON_FILE.read_text())
 
 BUSINESS    = data["business_name"]          # "Tep's Pool Services"
+ORIGINAL_SITE_URL = data["source_url"]
 PHONE       = data["phone"]                  # "(954) 527-1946"
 EMAIL       = data["contact_email"]          # "tepspoolserviceinc@gmail.com"
 BILL_EMAIL  = data["billing_email"]          # "Billing@tepspoolservice.com"
@@ -153,6 +154,16 @@ body {{
   color: #222;
   line-height: 1.6;
 }}
+
+/* ── Concept disclaimer ── */
+.concept-banner {{
+  position: relative; z-index: 100;
+  padding: .65rem 1rem;
+  border-bottom: 1px solid #eadb8a;
+  background: #fff3bf; color: #2b250d;
+  text-align: center; font-size: .9rem; font-weight: 700;
+}}
+.concept-banner a {{ color: var(--text-blue); font-weight: 900; }}
 
 /* ── Skip link ── */
 .skip-link {{
@@ -594,6 +605,11 @@ def site_header_html() -> str:
 </header>"""
 
 
+def concept_banner_html() -> str:
+    domain = ORIGINAL_SITE_URL.removeprefix("https://").removeprefix("http://").rstrip("/")
+    return f'''<div class="concept-banner">📋 This is a free concept redesign — {BUSINESS}' actual site is at <a href="{ORIGINAL_SITE_URL}" target="_blank" rel="noopener">{domain}</a></div>'''
+
+
 def footer_html() -> str:
     return f"""<footer class="site-footer">
   <div class="footer-inner">
@@ -680,6 +696,7 @@ def build_index() -> str:
 
     return f"""{head_html(page)}
 <body id="top">
+  {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {site_header_html()}
   {nav_html("index.html")}
@@ -808,6 +825,7 @@ def build_about() -> str:
     page = next(p for p in PAGES if p["file"] == "about.html")
     return f"""{head_html(page)}
 <body id="top">
+  {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {site_header_html()}
   {nav_html("about.html")}
@@ -877,6 +895,7 @@ def build_weekly() -> str:
     page = next(p for p in PAGES if p["file"] == "weekly.html")
     return f"""{head_html(page)}
 <body id="top">
+  {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {site_header_html()}
   {nav_html("weekly.html")}
@@ -941,6 +960,7 @@ def build_remodeling() -> str:
     page = next(p for p in PAGES if p["file"] == "remodeling.html")
     return f"""{head_html(page)}
 <body id="top">
+  {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {site_header_html()}
   {nav_html("remodeling.html")}
@@ -1005,6 +1025,7 @@ def build_repair() -> str:
     items = "".join(f"<li>{s}</li>" for s in repair_services)
     return f"""{head_html(page)}
 <body id="top">
+  {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {site_header_html()}
   {nav_html("repair.html")}
@@ -1050,6 +1071,7 @@ def build_specials() -> str:
     page = next(p for p in PAGES if p["file"] == "specials.html")
     return f"""{head_html(page)}
 <body id="top">
+  {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {site_header_html()}
   {nav_html("specials.html")}
@@ -1114,6 +1136,7 @@ def build_gallery() -> str:
 
     return f"""{head_html(page)}
 <body id="top">
+  {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {site_header_html()}
   {nav_html("gallery.html")}
