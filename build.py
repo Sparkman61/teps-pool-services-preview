@@ -192,7 +192,8 @@ body {{
   color: var(--accent);
   text-align: right;
   position: absolute;
-  right: 1.5rem;
+  left: calc(100vw - 20.5rem);
+  right: auto;
   top: 1.25rem;
   width: 19rem;
 }}
