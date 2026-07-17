@@ -21,14 +21,14 @@ the Website Rescue pitch pipeline.
 |---|---|---|
 | Home | `index.html` | Hero, services, why Tep's, testimonials, Get a Free Estimate form |
 | About Us | `about.html` | History, credentials, license |
-| Contact | `contact.html` | Verified phone, email, billing email, location |
+| Contact | `contact.html` | Verified phone, emails, location, hours, and service area; links to the separate estimate form |
 | Weekly Clean | `weekly.html` | 20-point service program detail |
 | Remodeling | `remodeling.html` | Diamondbrite, tile, pavers, decking |
 | Repair | `repair.html` | Pumps, filters, salt systems, heaters, automation |
 | Specials | `specials.html` | Referral program + free estimates |
 | Gallery | `gallery.html` | 3 verified iPhone 6s photos |
-| Privacy Policy | `privacy.html` | Concept-preview privacy disclosures |
-| Terms of Service | `terms.html` | Concept-preview use terms |
+| Privacy Policy | `privacy-policy.html` | Preview-scoped privacy disclosures |
+| Terms of Service | `terms-of-service.html` | Preview-scoped use terms |
 
 ## Build
 
@@ -44,7 +44,7 @@ Reads Stage 1 JSON and verified assets → regenerates `public/` from scratch.
 python3 verify.py
 ```
 
-Runs 22 check groups (380 assertions at the time of this retrofit):
+Runs 22 check groups (408 assertions at the time of this retrofit):
 - File inventory (all 21 expected files)
 - Dedicated About and Contact main-nav pages; policy pages linked from every footer
 - Exactly 1 H1 per page

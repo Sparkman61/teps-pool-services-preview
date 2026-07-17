@@ -10,12 +10,14 @@
   --radius:    6px;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; max-width: 100%; overflow-x: clip; }
 body {
   font-family: 'Segoe UI', Arial, sans-serif;
   background: var(--bg);
   color: #222;
   line-height: 1.6;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 /* ── Concept disclaimer ── */
@@ -25,6 +27,7 @@ body {
   border-bottom: 1px solid #eadb8a;
   background: #fff3bf; color: #2b250d;
   text-align: center; font-size: .9rem; font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .concept-banner a { color: var(--text-blue); font-weight: 900; }
 
@@ -295,15 +298,18 @@ main [id] { scroll-margin-top: 9rem; }
 /* ── Contact ── */
 .contact-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
   margin-top: 1.5rem;
+  min-width: 0;
 }
 .contact-card {
   background: var(--accent);
   color: #fff;
   border-radius: var(--radius);
   padding: 1.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .contact-card h3 { margin-bottom: .6rem; font-size: 1rem; letter-spacing: .5px; text-transform: uppercase; }
 .contact-card a {
@@ -314,7 +320,7 @@ main [id] { scroll-margin-top: 9rem; }
 .contact-card a:hover { text-decoration: underline; }
 .contact-card p { font-size: .97rem; line-height: 1.6; }
 .contact-card address { font-style: normal; }
-.contact-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.contact-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #cbd7df; }
 .estimate-panel {
   margin-top: 1.5rem;
   padding: clamp(1.25rem, 3vw, 2rem);
@@ -495,6 +501,7 @@ main [id] { scroll-margin-top: 9rem; }
   .header-contact { position: static; text-align: left; width: 100%; overflow-wrap: anywhere; }
 }
 @media (max-width: 800px) {
+  .contact-grid { grid-template-columns: minmax(0, 1fr); }
   .hero-inner { grid-template-columns: 1fr; }
   .hero-media { max-width: 620px; width: 100%; }
 }

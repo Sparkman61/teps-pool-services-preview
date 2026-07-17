@@ -22,12 +22,14 @@ BUSINESS    = data["business_name"]          # "Tep's Pool Services"
 ORIGINAL_SITE_URL = data["source_url"]
 PRESENTATION_TIER = "casual"  # consumer pool-service vertical; structural only
 PHONE       = data["phone"]                  # "(954) 527-1946"
+PHONE_HREF  = "+1" + "".join(ch for ch in PHONE if ch.isdigit())
 EMAIL       = data["contact_email"]          # "tepspoolserviceinc@gmail.com"
 BILL_EMAIL  = data["billing_email"]          # "Billing@tepspoolservice.com"
 ADDRESS     = data["address"]                # "Fort Lauderdale, FL 33316"
 RATING      = data["rating"]                 # 4.9
 REVIEW_CNT  = data["review_count"]           # 100
 HOURS       = data["hours"]                  # "Open 24 hours"
+SERVICE_AREA = data["service_area"]["display"]
 LICENSE     = "CPC1461098"                   # stated on every page per domain_verification
 
 # Exact saved-source palette plus the separately identified approximate nav gradient.
@@ -146,8 +148,8 @@ PAGES = [
     },
     {
         "label":       "Privacy Policy",
-        "file":        "privacy.html",
-        "canonical":   f"{BASE_URL}/privacy.html",
+        "file":        "privacy-policy.html",
+        "canonical":   f"{BASE_URL}/privacy-policy.html",
         "title":       f"Privacy Policy | {BUSINESS} Concept Preview",
         "description": "Privacy information for the Tep's Pool Services concept preview.",
         "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
@@ -156,8 +158,8 @@ PAGES = [
     },
     {
         "label":       "Terms of Service",
-        "file":        "terms.html",
-        "canonical":   f"{BASE_URL}/terms.html",
+        "file":        "terms-of-service.html",
+        "canonical":   f"{BASE_URL}/terms-of-service.html",
         "title":       f"Terms of Service | {BUSINESS} Concept Preview",
         "description": "Terms for using the Tep's Pool Services concept preview.",
         "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
@@ -180,12 +182,14 @@ CSS = f"""
   --radius:    6px;
 }}
 *, *::before, *::after {{ box-sizing: border-box; margin: 0; padding: 0; }}
-html {{ scroll-behavior: smooth; }}
+html {{ scroll-behavior: smooth; max-width: 100%; overflow-x: clip; }}
 body {{
   font-family: 'Segoe UI', Arial, sans-serif;
   background: var(--bg);
   color: #222;
   line-height: 1.6;
+  max-width: 100%;
+  overflow-x: clip;
 }}
 
 /* ── Concept disclaimer ── */
@@ -195,6 +199,7 @@ body {{
   border-bottom: 1px solid #eadb8a;
   background: #fff3bf; color: #2b250d;
   text-align: center; font-size: .9rem; font-weight: 700;
+  overflow-wrap: anywhere;
 }}
 .concept-banner a {{ color: var(--text-blue); font-weight: 900; }}
 
@@ -465,15 +470,18 @@ main [id] {{ scroll-margin-top: 9rem; }}
 /* ── Contact ── */
 .contact-grid {{
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
   margin-top: 1.5rem;
+  min-width: 0;
 }}
 .contact-card {{
   background: var(--accent);
   color: #fff;
   border-radius: var(--radius);
   padding: 1.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }}
 .contact-card h3 {{ margin-bottom: .6rem; font-size: 1rem; letter-spacing: .5px; text-transform: uppercase; }}
 .contact-card a {{
@@ -484,7 +492,7 @@ main [id] {{ scroll-margin-top: 9rem; }}
 .contact-card a:hover {{ text-decoration: underline; }}
 .contact-card p {{ font-size: .97rem; line-height: 1.6; }}
 .contact-card address {{ font-style: normal; }}
-.contact-actions {{ display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }}
+.contact-actions {{ display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #cbd7df; }}
 .estimate-panel {{
   margin-top: 1.5rem;
   padding: clamp(1.25rem, 3vw, 2rem);
@@ -665,6 +673,7 @@ main [id] {{ scroll-margin-top: 9rem; }}
   .header-contact {{ position: static; text-align: left; width: 100%; overflow-wrap: anywhere; }}
 }}
 @media (max-width: 800px) {{
+  .contact-grid {{ grid-template-columns: minmax(0, 1fr); }}
   .hero-inner {{ grid-template-columns: 1fr; }}
   .hero-media {{ max-width: 620px; width: 100%; }}
 }}
@@ -787,7 +796,7 @@ def site_header_html(current_file: str) -> str:
     </span>
   </a>
   <div class="header-contact">
-    <a href="tel:+19545271946">{PHONE}</a><br>
+    <a href="tel:{PHONE_HREF}">{PHONE}</a><br>
     <small>{HOURS}</small>
   </div>
 </header>
@@ -840,7 +849,7 @@ def footer_html() -> str:
     <div class="footer-col">
       <h4>Tep's Pool Services</h4>
       <p>{ADDRESS}</p>
-      <a href="tel:+19545271946">{PHONE}</a>
+      <a href="tel:{PHONE_HREF}">{PHONE}</a>
       <a href="mailto:{EMAIL}">{EMAIL}</a>
       <a href="mailto:{BILL_EMAIL}">{BILL_EMAIL}</a>
     </div>
@@ -861,8 +870,8 @@ def footer_html() -> str:
     </div>
     <div class="footer-col">
       <h4>Policies</h4>
-      <a href="privacy.html">Privacy Policy</a>
-      <a href="terms.html">Terms of Service</a>
+      <a href="privacy-policy.html">Privacy Policy</a>
+      <a href="terms-of-service.html">Terms of Service</a>
     </div>
   </div>
   <div class="footer-bottom">
@@ -1058,7 +1067,7 @@ def build_index() -> str:
         <div class="contact-grid">
           <div class="contact-card">
             <h3>Phone</h3>
-            <p><a href="tel:+19545271946">{PHONE}</a></p>
+            <p><a href="tel:{PHONE_HREF}">{PHONE}</a></p>
           </div>
           <div class="contact-card">
             <h3>General Email</h3>
@@ -1172,8 +1181,7 @@ def build_contact() -> str:
       <div class="contact-grid">
         <div class="contact-card">
           <h3>Phone</h3>
-          <p><a href="tel:+19545271946">{PHONE}</a></p>
-          <p>{HOURS}</p>
+          <p><a href="tel:{PHONE_HREF}">{PHONE}</a></p>
         </div>
         <div class="contact-card">
           <h3>General Email</h3>
@@ -1187,10 +1195,18 @@ def build_contact() -> str:
           <h3>Location</h3>
           <address>{ADDRESS}</address>
         </div>
+        <div class="contact-card">
+          <h3>Hours</h3>
+          <p>{HOURS}</p>
+        </div>
+        <div class="contact-card">
+          <h3>Service Area</h3>
+          <p>{SERVICE_AREA}</p>
+        </div>
       </div>
       <div class="contact-actions">
         <a href="index.html#contact" class="btn btn-primary">Get a Free Estimate</a>
-        <a href="tel:+19545271946" class="btn btn-accent">Call Tep&rsquo;s</a>
+        <a href="tel:{PHONE_HREF}" class="btn btn-accent">Call Tep&rsquo;s</a>
       </div>
     </div>
   </main>
@@ -1356,7 +1372,7 @@ def build_repair() -> str:
       </ul>
 
       <p class="mt-2">
-        Not sure what&rsquo;s wrong? Call us at <a href="tel:+19545271946">{PHONE}</a>.
+        Not sure what&rsquo;s wrong? Call us at <a href="tel:{PHONE_HREF}">{PHONE}</a>.
         We&rsquo;ll diagnose the issue and give you a straight answer.
       </p>
 
@@ -1409,7 +1425,7 @@ def build_specials() -> str:
           Tep&rsquo;s Pool Services provides free estimates with no pressure and no obligation.
         </p>
         <p>
-          Call us at <a href="tel:+19545271946" class="contact-link-strong">{PHONE}</a>
+          Call us at <a href="tel:{PHONE_HREF}" class="contact-link-strong">{PHONE}</a>
           or email <a href="mailto:{EMAIL}" class="contact-link">{EMAIL}</a>.
         </p>
       </div>
@@ -1472,19 +1488,19 @@ def build_gallery() -> str:
 
 
 def build_privacy() -> str:
-    page = next(p for p in PAGES if p["file"] == "privacy.html")
+    page = next(p for p in PAGES if p["file"] == "privacy-policy.html")
     return f"""{head_html(page)}
 <body id="top">
   {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {site_header_html("privacy.html")}
+  {site_header_html("privacy-policy.html")}
 
   <main id="main-content">
     <div class="page-hero">
       <h1>Privacy Policy</h1>
       <p>How this concept preview handles information.</p>
     </div>
-    <div class="section policy-copy" data-content-lineage="approved-preview-policy">
+    <div class="section policy-copy" data-content-lineage="approved-preview-policy" data-preview-hostname="teps-pool-services-preview.pages.dev">
       <h2>Concept Preview</h2>
       <p>This website is a free concept redesign, not Tep&rsquo;s Pool Services&rsquo; actual website. The banner at the top of every page links to the actual site.</p>
       <h2>Estimate Requests</h2>
@@ -1503,19 +1519,19 @@ def build_privacy() -> str:
 
 
 def build_terms() -> str:
-    page = next(p for p in PAGES if p["file"] == "terms.html")
+    page = next(p for p in PAGES if p["file"] == "terms-of-service.html")
     return f"""{head_html(page)}
 <body id="top">
   {concept_banner_html()}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {site_header_html("terms.html")}
+  {site_header_html("terms-of-service.html")}
 
   <main id="main-content">
     <div class="page-hero">
       <h1>Terms of Service</h1>
       <p>Terms for using this concept preview.</p>
     </div>
-    <div class="section policy-copy" data-content-lineage="approved-preview-policy">
+    <div class="section policy-copy" data-content-lineage="approved-preview-policy" data-preview-hostname="teps-pool-services-preview.pages.dev">
       <h2>Preview Purpose</h2>
       <p>This website is a free concept redesign provided for demonstration. It is not Tep&rsquo;s Pool Services&rsquo; actual website and does not itself provide or sell pool services.</p>
       <h2>Business Information</h2>
@@ -1608,8 +1624,8 @@ def main():
         ("repair.html",     build_repair()),
         ("specials.html",   build_specials()),
         ("gallery.html",    build_gallery()),
-        ("privacy.html",    build_privacy()),
-        ("terms.html",      build_terms()),
+        ("privacy-policy.html",    build_privacy()),
+        ("terms-of-service.html",      build_terms()),
     ]
     for filename, content in page_builders:
         (PUBLIC / filename).write_text(add_casual_wave(content), encoding="utf-8")

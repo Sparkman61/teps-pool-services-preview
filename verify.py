@@ -17,7 +17,7 @@ PUBLIC = Path(__file__).parent / "public"
 EXPECTED_FILES = [
     "index.html", "about.html", "weekly.html", "remodeling.html",
     "repair.html", "specials.html", "gallery.html", "contact.html",
-    "privacy.html", "terms.html",
+    "privacy-policy.html", "terms-of-service.html",
     "robots.txt", "sitemap.xml", "_redirects",
     "favicon.ico",
     "assets/favicon.ico",
@@ -180,6 +180,11 @@ for fname in HTML_FILES:
 print("\n[4] Casual-tier UX polish")
 shared_css = (PUBLIC / "assets/css/shared.css").read_text(encoding="utf-8")
 shared_js = (PUBLIC / "assets/js/shared.js").read_text(encoding="utf-8")
+for marker in ("overflow-x: clip", "grid-template-columns: repeat(2, minmax(0, 1fr))", ".contact-grid { grid-template-columns: minmax(0, 1fr); }", "overflow-wrap: anywhere"):
+    if marker in shared_css:
+        ok(f"responsive contact layout: {marker}")
+    else:
+        fail("responsive contact layout", f"missing {marker}")
 for fname in HTML_FILES:
     html = read_html(fname)
     if 'data-presentation-tier="casual"' in html:
@@ -518,6 +523,9 @@ for marker in (
     "tepspoolserviceinc@gmail.com",
     "Billing@tepspoolservice.com",
     "Fort Lauderdale, FL 33316",
+    "Open 24 hours",
+    "Fort Lauderdale, Davie, Pembroke Pines, and Broward County",
+    "Service Area",
     'href="index.html#contact"',
 ):
     if marker in contact_html:
@@ -530,6 +538,10 @@ if tel_hrefs and all(re.fullmatch(r"tel:\+[0-9]+", href) for href in tel_hrefs):
     ok("contact.html: all telephone links are digit-only and dialable")
 else:
     fail("contact.html: malformed or missing telephone link", repr(tel_hrefs))
+if '<form' not in contact_html and 'href="index.html#contact"' in contact_html:
+    ok("contact.html: formal business-information page remains distinct from estimate form")
+else:
+    fail("contact.html: must remain distinct from the homepage Get a Free Estimate form")
 
 print("\n[17a] Dedicated navigation and policy structure")
 for fname in HTML_FILES:
@@ -545,13 +557,13 @@ for fname in HTML_FILES:
         fail(f"{fname}: policy links should remain in footer, not main nav")
     else:
         ok(f"{fname}: policy links excluded from main nav")
-    for label, target in (("Privacy Policy", "privacy.html"), ("Terms of Service", "terms.html")):
+    for label, target in (("Privacy Policy", "privacy-policy.html"), ("Terms of Service", "terms-of-service.html")):
         if f'href="{target}">{label}</a>' in html:
             ok(f"{fname}: footer links {label}")
         else:
             fail(f"{fname}: footer missing {label}")
 
-for fname, heading in (("privacy.html", "Privacy Policy"), ("terms.html", "Terms of Service")):
+for fname, heading in (("privacy-policy.html", "Privacy Policy"), ("terms-of-service.html", "Terms of Service")):
     html = read_html(fname)
     if f"<h1>{heading}</h1>" in html and "concept preview" in html.lower():
         ok(f"{fname}: formal concept-specific policy content")
@@ -561,6 +573,17 @@ for fname, heading in (("privacy.html", "Privacy Policy"), ("terms.html", "Terms
         ok(f"{fname}: approved preview-policy lineage declared once")
     else:
         fail(f"{fname}: approved preview-policy lineage missing or duplicated")
+    if html.count('data-preview-hostname="teps-pool-services-preview.pages.dev"') == 1:
+        ok(f"{fname}: preview hostname scope declared once")
+    else:
+        fail(f"{fname}: preview hostname scope missing or duplicated")
+
+service_area = source.get("service_area", {})
+service_area_source = Path.home() / "pitch-pipeline" / service_area.get("saved_source_path", "")
+if service_area_source.is_file() and "We serve Ft Lauderdale, Davie, Pembroke Pines and Broward County." in service_area_source.read_text(encoding="utf-8"):
+    ok("Stage 1 saved source proves Contact service area")
+else:
+    fail("Stage 1 saved source missing Contact service-area evidence")
 
 about_html = read_html("about.html")
 about_evidence = source.get("about_source", {})
