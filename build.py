@@ -279,10 +279,14 @@ body {{
 }}
 .header-contact a:hover {{ text-decoration: underline; }}
 
-/* ── Nav ── */
-.site-nav {{
+/* ── Nav: reusable progressive mobile-navigation capability ── */
+.nav-bar {{
+  position: relative;
+  display: flex;
+  align-items: stretch;
   background: linear-gradient(to bottom, var(--nav-a), var(--nav-b));
 }}
+.site-nav {{ flex: 1 1 auto; min-width: 0; }}
 .site-nav ul {{
   list-style: none;
   display: flex; flex-wrap: wrap;
@@ -301,7 +305,41 @@ body {{
 .site-nav a[aria-current="page"] {{
   background: rgba(0,0,0,.2);
 }}
-.site-header.is-condensed + .site-nav a {{ padding-top: .5rem; padding-bottom: .5rem; }}
+.header-cta {{
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  align-self: center;
+  margin: .3rem max(.75rem, calc((100vw - 1140px) / 2));
+  margin-left: .5rem;
+  padding: .55rem 1rem;
+  border: 2px solid #fff;
+  border-radius: var(--radius);
+  background: var(--text-blue);
+  color: #fff;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}}
+.header-cta:hover {{ filter: brightness(1.08); }}
+.mobile-nav-toggle {{
+  display: none;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: .5rem;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}}
+.mobile-nav-toggle__icon,
+.mobile-nav-toggle__icon span {{ display: block; }}
+.mobile-nav-toggle__icon {{ width: 1.5rem; }}
+.mobile-nav-toggle__icon span {{ height: 2px; margin: .28rem 0; background: currentColor; }}
+.site-header.is-condensed + .nav-bar .site-nav a {{ padding-top: .5rem; padding-bottom: .5rem; }}
 main [id] {{ scroll-margin-top: 9rem; }}
 
 /* ── Layout ── */
@@ -677,6 +715,37 @@ main [id] {{ scroll-margin-top: 9rem; }}
   .hero-inner {{ grid-template-columns: 1fr; }}
   .hero-media {{ max-width: 620px; width: 100%; }}
 }}
+@media (max-width: 768px) {{
+  .nav-bar {{
+    min-height: 52px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .5rem;
+    padding: .25rem .75rem;
+  }}
+  /* Without JavaScript, the complete primary navigation remains visible. */
+  .site-nav {{ flex: 1 1 100%; order: 3; }}
+  .site-nav ul {{ justify-content: center; }}
+  .site-nav a {{ min-height: 44px; display: flex; align-items: center; }}
+  .header-cta {{ order: 2; margin: 0; }}
+  /* Collapse only after JavaScript proves the toggle is operable. */
+  .mobile-nav-enhanced .mobile-nav-toggle {{ display: inline-flex; order: 1; }}
+  .mobile-nav-enhanced .site-nav {{
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    z-index: 1000;
+    display: none;
+    padding: .5rem .75rem .75rem;
+    background: var(--nav-b);
+    border-block-start: 1px solid rgba(255,255,255,.35);
+    box-shadow: 0 .75rem 1.5rem rgba(0,0,0,.18);
+  }}
+  .mobile-nav-enhanced .site-nav[data-mobile-open="true"] {{ display: block; }}
+  .mobile-nav-enhanced .site-nav ul {{ flex-direction: column; align-items: stretch; }}
+  .mobile-nav-enhanced .site-nav a {{ min-height: 44px; display: flex; align-items: center; }}
+  .mobile-nav-enhanced .header-cta {{ display: inline-flex; }}
+}}
 @media (max-width: 640px) {{
   .wordmark {{ align-items: flex-start; flex-direction: column; max-width: 100%; }}
   .logo-concept-img {{ width: min(250px, 100%); }}
@@ -695,6 +764,46 @@ JS = r"""(() => {
     syncHeader();
     window.addEventListener('scroll', syncHeader, { passive: true });
   }
+
+  document.querySelectorAll('.mobile-nav-toggle[aria-controls]').forEach((toggle) => {
+    const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!panel) return;
+
+    const mobileQuery = window.matchMedia('(max-width: 768px)');
+    const closeMenu = ({ restoreFocus = false } = {}) => {
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Open navigation menu');
+      panel.dataset.mobileOpen = 'false';
+      if (restoreFocus) toggle.focus();
+    };
+
+    document.documentElement.classList.add('mobile-nav-enhanced');
+    closeMenu();
+
+    toggle.addEventListener('click', () => {
+      const opening = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(opening));
+      toggle.setAttribute('aria-label', opening ? 'Close navigation menu' : 'Open navigation menu');
+      panel.dataset.mobileOpen = String(opening);
+    });
+
+    panel.addEventListener('click', (event) => {
+      if (event.target.closest('a') && mobileQuery.matches) closeMenu();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        closeMenu({ restoreFocus: true });
+      }
+    });
+
+    document.addEventListener('click', (event) => {
+      if (mobileQuery.matches && toggle.getAttribute('aria-expanded') === 'true' &&
+          !panel.contains(event.target) && !toggle.contains(event.target)) closeMenu();
+    });
+
+    mobileQuery.addEventListener?.('change', () => closeMenu());
+  });
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reducedMotion || !('IntersectionObserver' in window)) return;
@@ -752,7 +861,14 @@ def nav_html(current_file: str) -> str:
             href = f
         aria = ' aria-current="page"' if f == current_file else ""
         items.append(f'<li><a href="{href}"{aria}>{label}</a></li>')
-    return "<nav class=\"site-nav\" aria-label=\"Main navigation\"><ul>" + "".join(items) + "</ul></nav>"
+    estimate_href = "#contact" if is_home else "index.html#contact"
+    return f'''<div class="nav-bar">
+  <button class="mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation menu">
+    <span class="mobile-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span>
+  </button>
+  <nav class="site-nav" id="primary-navigation" aria-label="Main navigation"><ul>{''.join(items)}</ul></nav>
+  <a class="header-cta" href="{estimate_href}">Get a Free Estimate</a>
+</div>'''
 
 
 def head_html(page: dict) -> str:

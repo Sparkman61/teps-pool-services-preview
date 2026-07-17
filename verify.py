@@ -226,6 +226,79 @@ for label, marker in js_requirements.items():
         fail(label, f"missing {marker!r}")
 
 
+# ── 4b. Accessible progressive mobile navigation ─────────────────────────────
+print("\n[4b] Accessible progressive mobile navigation")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    toggle_match = re.search(
+        r'<button class="mobile-nav-toggle"[^>]*aria-expanded="false"[^>]*'
+        r'aria-controls="([^"]+)"[^>]*>',
+        html,
+        re.I,
+    )
+    if toggle_match and toggle_match.group(1) == "primary-navigation":
+        ok(f"{fname}: toggle controls the primary navigation")
+    else:
+        fail(f"{fname}: accessible mobile navigation toggle missing or miswired")
+
+    nav_match = re.search(
+        r'<nav class="site-nav" id="primary-navigation" aria-label="Main navigation">'
+        r'(.*?)</nav>',
+        html,
+        re.I | re.S,
+    )
+    cta_match = re.search(
+        r'<a class="header-cta" href="([^"]+)">Get a Free Estimate</a>',
+        html,
+        re.I,
+    )
+    expected_cta = "#contact" if fname == "index.html" else "index.html#contact"
+    if nav_match and cta_match and cta_match.group(1) == expected_cta:
+        nav_end = nav_match.end()
+        cta_start = cta_match.start()
+        if nav_end < cta_start and "header-cta" not in nav_match.group(0):
+            ok(f"{fname}: estimate CTA is persistent and outside collapsible nav")
+        else:
+            fail(f"{fname}: estimate CTA must be a sibling after the collapsible nav")
+    else:
+        fail(f"{fname}: persistent estimate CTA missing or points to wrong destination")
+
+    if nav_match and re.search(r'href="contact\.html"[^>]*>Contact</a>', nav_match.group(0), re.I):
+        ok(f"{fname}: Contact page remains distinct in primary navigation")
+    else:
+        fail(f"{fname}: Contact page missing from primary navigation")
+
+mobile_css_requirements = {
+    "768px mobile breakpoint": "@media (max-width: 768px)",
+    "toggle 44px target width": "min-width: 44px",
+    "toggle 44px target height": "min-height: 44px",
+    "collapse requires JS enhancement": ".mobile-nav-enhanced .site-nav",
+    "open panel state": '.mobile-nav-enhanced .site-nav[data-mobile-open="true"]',
+    "mobile nav links are 44px targets": ".mobile-nav-enhanced .site-nav a { min-height: 44px;",
+    "persistent mobile estimate CTA": ".mobile-nav-enhanced .header-cta { display: inline-flex;",
+}
+for label, marker in mobile_css_requirements.items():
+    if marker in shared_css:
+        ok(label)
+    else:
+        fail(label, f"missing {marker!r}")
+
+mobile_js_requirements = {
+    "enhancement class added only by JavaScript": "classList.add('mobile-nav-enhanced')",
+    "toggle synchronizes aria-expanded": "toggle.setAttribute('aria-expanded', String(opening))",
+    "Escape closes and restores focus": "event.key === 'Escape'",
+    "focus restoration targets toggle": "closeMenu({ restoreFocus: true })",
+    "link activation closes menu": "event.target.closest('a')",
+    "outside click closes menu": "!panel.contains(event.target) && !toggle.contains(event.target)",
+    "breakpoint changes reset menu": "mobileQuery.addEventListener?.('change', () => closeMenu())",
+}
+for label, marker in mobile_js_requirements.items():
+    if marker in shared_js:
+        ok(label)
+    else:
+        fail(label, f"missing {marker!r}")
+
+
 # ── 5. Exactly one H1 per page ────────────────────────────────────────────────
 print("\n[2] H1 count (must be exactly 1 per page)")
 for fname in HTML_FILES:
