@@ -1174,7 +1174,7 @@ def build_contact() -> str:
       <div class="contact-grid">
         <div class="contact-card">
           <h3>Phone</h3>
-          <p><a href="tel:+195****1946">{PHONE}</a></p>
+          <p><a href="tel:+19545271946">{PHONE}</a></p>
           <p>{HOURS}</p>
         </div>
         <div class="contact-card">
@@ -1192,7 +1192,7 @@ def build_contact() -> str:
       </div>
       <div class="contact-actions">
         <a href="index.html#contact" class="btn btn-primary">Get a Free Estimate</a>
-        <a href="tel:+195****1946" class="btn btn-accent">Call Tep&rsquo;s</a>
+        <a href="tel:+19545271946" class="btn btn-accent">Call Tep&rsquo;s</a>
       </div>
     </div>
   </main>

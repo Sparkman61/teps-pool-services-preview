@@ -524,6 +524,12 @@ for marker in (
     else:
         fail("contact.html: required verified contact content missing", marker)
 
+tel_hrefs = re.findall(r'href="(tel:[^"]+)"', contact_html, re.I)
+if tel_hrefs and all(re.fullmatch(r"tel:\+[0-9]+", href) for href in tel_hrefs):
+    ok("contact.html: all telephone links are digit-only and dialable")
+else:
+    fail("contact.html: malformed or missing telephone link", repr(tel_hrefs))
+
 print("\n[17a] Dedicated navigation and policy structure")
 for fname in HTML_FILES:
     html = read_html(fname)
