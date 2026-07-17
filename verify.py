@@ -15,7 +15,8 @@ PUBLIC = Path(__file__).parent / "public"
 
 EXPECTED_FILES = [
     "index.html", "about.html", "weekly.html", "remodeling.html",
-    "repair.html", "specials.html", "gallery.html",
+    "repair.html", "specials.html", "gallery.html", "contact.html",
+    "privacy.html", "terms.html",
     "robots.txt", "sitemap.xml", "_redirects",
     "favicon.ico",
     "assets/favicon.ico",
@@ -481,8 +482,8 @@ else:
     fail("sitemap.xml: file not found")
 
 
-# ── 16. Page inventory matches exactly 7 pages ────────────────────────────────
-print("\n[16] Page inventory: exactly 7 HTML files")
+# ── 16. Authorized page inventory ─────────────────────────────────────────────
+print("\n[16] Page inventory: seven sourced pages plus Contact and policy pages")
 actual_html = sorted(f.name for f in PUBLIC.glob("*.html"))
 expected_html = sorted(HTML_FILES)
 if actual_html == expected_html:
@@ -509,6 +510,47 @@ for label, pattern in contact_checks.items():
     else:
         fail(f"index.html: {label} missing")
 
+contact_html = read_html("contact.html")
+for marker in (
+    "Contact Tep&rsquo;s Pool Services",
+    "(954) 527-1946",
+    "tepspoolserviceinc@gmail.com",
+    "Billing@tepspoolservice.com",
+    "Fort Lauderdale, FL 33316",
+    'href="index.html#contact"',
+):
+    if marker in contact_html:
+        ok(f"contact.html: {marker[:48]} present")
+    else:
+        fail("contact.html: required verified contact content missing", marker)
+
+print("\n[17a] Dedicated navigation and policy structure")
+for fname in HTML_FILES:
+    html = read_html(fname)
+    nav_match = re.search(r'<nav class="site-nav".*?</nav>', html, re.I | re.S)
+    nav = nav_match.group(0) if nav_match else ""
+    for label, target in (("About Us", "about.html"), ("Contact", "contact.html")):
+        if re.search(rf'href="{re.escape(target)}"[^>]*>{re.escape(label)}</a>', nav):
+            ok(f"{fname}: dedicated {label} nav page")
+        else:
+            fail(f"{fname}: dedicated {label} nav page missing")
+    if "Privacy Policy" in nav or "Terms of Service" in nav:
+        fail(f"{fname}: policy links should remain in footer, not main nav")
+    else:
+        ok(f"{fname}: policy links excluded from main nav")
+    for label, target in (("Privacy Policy", "privacy.html"), ("Terms of Service", "terms.html")):
+        if f'href="{target}">{label}</a>' in html:
+            ok(f"{fname}: footer links {label}")
+        else:
+            fail(f"{fname}: footer missing {label}")
+
+for fname, heading in (("privacy.html", "Privacy Policy"), ("terms.html", "Terms of Service")):
+    html = read_html(fname)
+    if f"<h1>{heading}</h1>" in html and "concept preview" in html.lower():
+        ok(f"{fname}: formal concept-specific policy content")
+    else:
+        fail(f"{fname}: formal concept-specific policy content missing")
+
 
 # ── 17b. Mandatory functional vertical-specific inquiry form ──────────────────
 print("\n[17b] Functional Get a Free Estimate form")
@@ -532,7 +574,7 @@ else:
         ok("index.html: vertical-specific form naming")
     else:
         fail("index.html: vertical-specific form naming missing")
-    if "verified general email" in form and "This preview does not store your information" in form:
+    if "published general email" in form and "This preview does not store your information" in form:
         ok("index.html: submission routing and privacy note disclosed")
     else:
         fail("index.html: submission routing/privacy disclosure missing")

@@ -73,6 +73,18 @@ PAGES = [
         "is_home":     False,
     },
     {
+        "label":       "Contact",
+        "file":        "contact.html",
+        "canonical":   f"{BASE_URL}/contact.html",
+        "title":       f"Contact {BUSINESS} | Fort Lauderdale Pool Service",
+        "description": (
+            "Contact Tep's Pool Services in Fort Lauderdale by phone or email for pool "
+            "cleaning, repair, remodeling, billing questions, or a free estimate."
+        ),
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
+        "is_home":     False,
+    },
+    {
         "label":       "Weekly Clean",
         "file":        "weekly.html",
         "canonical":   f"{BASE_URL}/weekly.html",
@@ -131,6 +143,26 @@ PAGES = [
         ),
         "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
         "is_home":     False,
+    },
+    {
+        "label":       "Privacy Policy",
+        "file":        "privacy.html",
+        "canonical":   f"{BASE_URL}/privacy.html",
+        "title":       f"Privacy Policy | {BUSINESS} Concept Preview",
+        "description": "Privacy information for the Tep's Pool Services concept preview.",
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
+        "is_home":     False,
+        "main_nav":    False,
+    },
+    {
+        "label":       "Terms of Service",
+        "file":        "terms.html",
+        "canonical":   f"{BASE_URL}/terms.html",
+        "title":       f"Terms of Service | {BUSINESS} Concept Preview",
+        "description": "Terms for using the Tep's Pool Services concept preview.",
+        "og_image":    f"{BASE_URL}/assets/gallery_hero_1.jpg",
+        "is_home":     False,
+        "main_nav":    False,
     },
 ]
 
@@ -451,6 +483,8 @@ main [id] {{ scroll-margin-top: 9rem; }}
 }}
 .contact-card a:hover {{ text-decoration: underline; }}
 .contact-card p {{ font-size: .97rem; line-height: 1.6; }}
+.contact-card address {{ font-style: normal; }}
+.contact-actions {{ display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }}
 .estimate-panel {{
   margin-top: 1.5rem;
   padding: clamp(1.25rem, 3vw, 2rem);
@@ -550,6 +584,10 @@ main [id] {{ scroll-margin-top: 9rem; }}
   max-width: 600px;
   margin-left: auto; margin-right: auto;
 }}
+.policy-copy {{ max-width: 820px; }}
+.policy-copy h2 {{ color: var(--accent); margin: 2rem 0 .5rem; }}
+.policy-copy p {{ margin-bottom: 1rem; }}
+.policy-copy ul {{ margin: 0 0 1rem 1.4rem; }}
 
 /* ── Repair / list content ── */
 .content-list {{
@@ -695,6 +733,8 @@ def nav_html(current_file: str) -> str:
     is_home = (current_file == "index.html")
     items = []
     for page in PAGES:
+        if not page.get("main_nav", True):
+            continue
         label = page["label"]
         f = page["file"]
         if f == "index.html":
@@ -817,6 +857,12 @@ def footer_html() -> str:
       <p>Rating: {RATING} &#9733; ({REVIEW_CNT}+ reviews)</p>
       <a href="about.html">About Us</a>
       <a href="gallery.html">Gallery</a>
+      <a href="contact.html">Contact</a>
+    </div>
+    <div class="footer-col">
+      <h4>Policies</h4>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms of Service</a>
     </div>
   </div>
   <div class="footer-bottom">
@@ -977,7 +1023,7 @@ def build_index() -> str:
         <p class="section-subhead">Tell Tep&rsquo;s what your pool needs. Free no-obligation estimates. {HOURS}.</p>
         <div class="estimate-panel">
           <h3>Request Pool Service</h3>
-          <p>Send a cleaning, repair, or remodeling inquiry to Tep&rsquo;s verified general email.</p>
+          <p>Send a cleaning, repair, or remodeling inquiry to Tep&rsquo;s published general email.</p>
           <form class="inquiry-form" action="mailto:{EMAIL}?subject=Free%20Estimate%20Request%20from%20Website%20Preview" method="post" enctype="text/plain">
             <div class="form-field">
               <label for="estimate-name">Name</label>
@@ -1005,7 +1051,7 @@ def build_index() -> str:
               <label for="estimate-message">How can Tep&rsquo;s help?</label>
               <textarea id="estimate-message" name="Message" maxlength="4000" required></textarea>
             </div>
-            <p class="form-note">Submitting opens your email app with this request addressed to Tep&rsquo;s verified general email. This preview does not store your information.</p>
+            <p class="form-note">Submitting opens your email app with this request addressed to Tep&rsquo;s published general email. This preview does not store your information.</p>
             <button class="btn btn-primary" type="submit">Email My Estimate Request</button>
           </form>
         </div>
@@ -1057,8 +1103,8 @@ def build_about() -> str:
       <h2 class="section-heading">Our Story</h2>
       <div class="rule"></div>
       <p class="mb-1">
-        Tep&rsquo;s Pool Services has been keeping Fort Lauderdale pools pristine for more than
-        ten years. Customers who have relied on us since the beginning continue to praise the
+        Tep&rsquo;s Pool Services has been keeping Fort Lauderdale pools pristine since 1989.
+        Customers who have relied on us since the beginning continue to praise the
         same consistent, professional service they received on day one &mdash; the same technicians,
         the same attention to detail, and the same genuine care for every pool we service.
       </p>
@@ -1096,9 +1142,57 @@ def build_about() -> str:
       </div>
 
       <div class="mt-25 text-center">
-        <a href="index.html#contact" class="btn btn-primary">Contact Us</a>
+        <a href="contact.html" class="btn btn-primary">Contact Us</a>
         &nbsp;
         <a href="index.html#services" class="btn btn-accent">View Services</a>
+      </div>
+    </div>
+  </main>
+
+  {footer_html()}
+</body>
+</html>"""
+
+
+def build_contact() -> str:
+    page = next(p for p in PAGES if p["file"] == "contact.html")
+    return f"""{head_html(page)}
+<body id="top">
+  {concept_banner_html()}
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html("contact.html")}
+
+  <main id="main-content">
+    <div class="page-hero">
+      <h1>Contact Tep&rsquo;s Pool Services</h1>
+      <p>Reach Tep&rsquo;s directly for pool service, repairs, remodeling, or billing questions.</p>
+    </div>
+
+    <div class="section">
+      <h2 class="section-heading">Contact Information</h2>
+      <div class="rule"></div>
+      <div class="contact-grid">
+        <div class="contact-card">
+          <h3>Phone</h3>
+          <p><a href="tel:+195****1946">{PHONE}</a></p>
+          <p>{HOURS}</p>
+        </div>
+        <div class="contact-card">
+          <h3>General Email</h3>
+          <p><a href="mailto:{EMAIL}">{EMAIL}</a></p>
+        </div>
+        <div class="contact-card">
+          <h3>Billing Email</h3>
+          <p><a href="mailto:{BILL_EMAIL}">{BILL_EMAIL}</a></p>
+        </div>
+        <div class="contact-card">
+          <h3>Location</h3>
+          <address>{ADDRESS}</address>
+        </div>
+      </div>
+      <div class="contact-actions">
+        <a href="index.html#contact" class="btn btn-primary">Get a Free Estimate</a>
+        <a href="tel:+195****1946" class="btn btn-accent">Call Tep&rsquo;s</a>
       </div>
     </div>
   </main>
@@ -1379,6 +1473,68 @@ def build_gallery() -> str:
 </html>"""
 
 
+def build_privacy() -> str:
+    page = next(p for p in PAGES if p["file"] == "privacy.html")
+    return f"""{head_html(page)}
+<body id="top">
+  {concept_banner_html()}
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html("privacy.html")}
+
+  <main id="main-content">
+    <div class="page-hero">
+      <h1>Privacy Policy</h1>
+      <p>How this concept preview handles information.</p>
+    </div>
+    <div class="section policy-copy">
+      <h2>Concept Preview</h2>
+      <p>This website is a free concept redesign, not Tep&rsquo;s Pool Services&rsquo; actual website. The banner at the top of every page links to the actual site.</p>
+      <h2>Estimate Requests</h2>
+      <p>The Get a Free Estimate form opens your email application and addresses your message to Tep&rsquo;s published general email. The preview does not receive, store, or process the form fields.</p>
+      <h2>Calls and Email Links</h2>
+      <p>Phone and email links hand the requested action to your device or email application. Any information you then send goes directly to Tep&rsquo;s Pool Services through that service.</p>
+      <h2>Technical Information</h2>
+      <p>The services that host and measure visits to this preview may process limited technical request information needed to deliver and understand use of the site. This static preview does not set up user accounts or accept payments.</p>
+      <h2>Questions</h2>
+      <p>For questions about Tep&rsquo;s pool services or information you send to the business, use the verified details on the <a href="contact.html">Contact page</a>.</p>
+    </div>
+  </main>
+  {footer_html()}
+</body>
+</html>"""
+
+
+def build_terms() -> str:
+    page = next(p for p in PAGES if p["file"] == "terms.html")
+    return f"""{head_html(page)}
+<body id="top">
+  {concept_banner_html()}
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {site_header_html("terms.html")}
+
+  <main id="main-content">
+    <div class="page-hero">
+      <h1>Terms of Service</h1>
+      <p>Terms for using this concept preview.</p>
+    </div>
+    <div class="section policy-copy">
+      <h2>Preview Purpose</h2>
+      <p>This website is a free concept redesign provided for demonstration. It is not Tep&rsquo;s Pool Services&rsquo; actual website and does not itself provide or sell pool services.</p>
+      <h2>Business Information</h2>
+      <p>The preview presents contact details, services, credentials, offers, and other information sourced from Tep&rsquo;s Pool Services&rsquo; existing public materials. Contact Tep&rsquo;s directly to confirm availability, scope, pricing, scheduling, and the terms for any service.</p>
+      <h2>Estimate Form</h2>
+      <p>The Get a Free Estimate form is an email handoff. Submitting it opens your email application; an inquiry is not sent until you choose to send it there. Sending an inquiry does not create a service agreement.</p>
+      <h2>External Services</h2>
+      <p>Links that open a phone call, email application, or Tep&rsquo;s actual website are handled by services outside this static preview. Their own terms apply.</p>
+      <h2>Contact</h2>
+      <p>Use the <a href="contact.html">Contact page</a> to reach Tep&rsquo;s Pool Services directly.</p>
+    </div>
+  </main>
+  {footer_html()}
+</body>
+</html>"""
+
+
 # ── Static files ──────────────────────────────────────────────────────────────
 
 def build_robots() -> str:
@@ -1448,11 +1604,14 @@ def main():
     page_builders = [
         ("index.html",      build_index()),
         ("about.html",      build_about()),
+        ("contact.html",    build_contact()),
         ("weekly.html",     build_weekly()),
         ("remodeling.html", build_remodeling()),
         ("repair.html",     build_repair()),
         ("specials.html",   build_specials()),
         ("gallery.html",    build_gallery()),
+        ("privacy.html",    build_privacy()),
+        ("terms.html",      build_terms()),
     ]
     for filename, content in page_builders:
         (PUBLIC / filename).write_text(add_casual_wave(content), encoding="utf-8")
