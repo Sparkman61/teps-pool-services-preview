@@ -30,12 +30,12 @@ REVIEW_CNT  = data["review_count"]           # 100
 HOURS       = data["hours"]                  # "Open 24 hours"
 LICENSE     = "CPC1461098"                   # stated on every page per domain_verification
 
-# Verified palette (inline styles confirmed; nav gradient unverified but best-available)
+# Exact saved-source palette plus the separately identified approximate nav gradient.
 COLORS = {
     "bg":        "#FFFFFF",
     "footer":    "#2B2B2B",
     "accent":    "#495167",
-    "text_blue": "#0066B3",
+    "text_blue": "#1164AC",
     "nav_a":     "#18B9DB",   # approx from browser screenshot (unverified exact hex)
     "nav_b":     "#0094B8",   # approx from browser screenshot (unverified exact hex)
 }
@@ -66,8 +66,8 @@ PAGES = [
         "canonical":   f"{BASE_URL}/about.html",
         "title":       f"About Us | {BUSINESS} — Fort Lauderdale Pool Experts",
         "description": (
-            "Learn about Tep's Pool Services — a trusted Fort Lauderdale pool care "
-            "company serving South Florida since 1989. Licensed contractor CPC1461098."
+            "Learn about Tep's Pool Services, founded by Tep in 1989 and serving the "
+            "Fort Lauderdale area. Licensed contractor CPC1461098."
         ),
         "og_image":    f"{BASE_URL}/assets/gallery_hero_2.jpg",
         "is_home":     False,
@@ -948,7 +948,7 @@ def build_index() -> str:
         </div>
         <figure class="hero-media">
           <img src="assets/gallery_hero_3.jpg"
-               alt="Completed residential pool project by Tep's Pool Services"
+               alt="Completed pool project shown in Tep's Pool Services gallery"
                width="500" height="375">
         </figure>
       </div>
@@ -1096,22 +1096,20 @@ def build_about() -> str:
   <main id="main-content">
     <div class="page-hero">
       <h1>About Tep&rsquo;s Pool Services</h1>
-      <p>A trusted name in Fort Lauderdale pool care since 1989.</p>
+      <p>Founded by Tep in 1989 and serving the Fort Lauderdale area.</p>
     </div>
 
     <div class="section">
       <h2 class="section-heading">Our Story</h2>
       <div class="rule"></div>
       <p class="mb-1">
-        Tep&rsquo;s Pool Services has been keeping Fort Lauderdale pools pristine since 1989.
-        Customers who have relied on us since the beginning continue to praise the
-        same consistent, professional service they received on day one &mdash; the same technicians,
-        the same attention to detail, and the same genuine care for every pool we service.
+        Tep became a licensed pool contractor and started Tep&rsquo;s Pool Services in 1989
+        with one customer. Referrals helped the company grow as Broward County grew.
       </p>
       <p class="mb-1">
-        We are a licensed and insured pool contractor serving residential and commercial customers
-        throughout the Fort Lauderdale area. Our state contractor license (<strong>{LICENSE}</strong>)
-        reflects our commitment to professional standards and legal compliance.
+        The source site says the company is licensed and insured and that customers receive
+        service from the same person on the same day. Its Florida contractor license is
+        <strong>{LICENSE}</strong>.
       </p>
       <p>
         From routine weekly maintenance to full pool remodeling projects, our team brings expertise,
@@ -1486,7 +1484,7 @@ def build_privacy() -> str:
       <h1>Privacy Policy</h1>
       <p>How this concept preview handles information.</p>
     </div>
-    <div class="section policy-copy">
+    <div class="section policy-copy" data-content-lineage="approved-preview-policy">
       <h2>Concept Preview</h2>
       <p>This website is a free concept redesign, not Tep&rsquo;s Pool Services&rsquo; actual website. The banner at the top of every page links to the actual site.</p>
       <h2>Estimate Requests</h2>
@@ -1517,7 +1515,7 @@ def build_terms() -> str:
       <h1>Terms of Service</h1>
       <p>Terms for using this concept preview.</p>
     </div>
-    <div class="section policy-copy">
+    <div class="section policy-copy" data-content-lineage="approved-preview-policy">
       <h2>Preview Purpose</h2>
       <p>This website is a free concept redesign provided for demonstration. It is not Tep&rsquo;s Pool Services&rsquo; actual website and does not itself provide or sell pool services.</p>
       <h2>Business Information</h2>

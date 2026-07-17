@@ -6,6 +6,7 @@ Run: python3 verify.py
 Exits 0 on all-pass, 1 on any failure.
 """
 
+import hashlib
 import json
 import re
 import sys
@@ -556,6 +557,31 @@ for fname, heading in (("privacy.html", "Privacy Policy"), ("terms.html", "Terms
         ok(f"{fname}: formal concept-specific policy content")
     else:
         fail(f"{fname}: formal concept-specific policy content missing")
+    if html.count('data-content-lineage="approved-preview-policy"') == 1:
+        ok(f"{fname}: approved preview-policy lineage declared once")
+    else:
+        fail(f"{fname}: approved preview-policy lineage missing or duplicated")
+
+about_html = read_html("about.html")
+about_evidence = source.get("about_source", {})
+about_source_path = Path.home() / "pitch-pipeline" / about_evidence.get("saved_source_path", "")
+if about_source_path.is_file():
+    saved_about = about_source_path.read_text(encoding="utf-8")
+    required_saved_claims = (
+        "started Teps Pool Service back in 1989 with one customer",
+        "As Broward County has grown throughout the years, so have we",
+        "the same person, the same day",
+    )
+    if all(claim in saved_about for claim in required_saved_claims):
+        ok("Stage 1 saved About source proves the generated history claims")
+    else:
+        fail("Stage 1 saved About source is missing required claim evidence")
+else:
+    fail("Stage 1 saved About source path missing", str(about_source_path))
+if "residential and commercial customers" not in about_html.lower():
+    ok("about.html: unsupported residential/commercial claim absent")
+else:
+    fail("about.html: unsupported residential/commercial claim remains")
 
 
 # ── 17b. Mandatory functional vertical-specific inquiry form ──────────────────
@@ -666,11 +692,29 @@ if hero_match and hero_match.group(1).strip():
 else:
     fail("index.html: verified gallery hero image missing or lacks alt text")
 
+hero_evidence = source.get("homepage_hero", {})
+expected_hero_path = "01_scraped/teps-pool-services-assets/gallery_hero_3.jpg"
+if (
+    hero_evidence.get("local_path") == expected_hero_path
+    and hero_evidence.get("selection_role") == "approved homepage hero"
+    and hero_evidence.get("source_url") == "http://www.tepspoolservice.com/index_htm_files/748.jpg"
+    and hero_evidence.get("saved_source_path") == "01_scraped/teps-pool-services-assets/source/gallery.html"
+):
+    ok("Stage 1 explicitly approves gallery_hero_3.jpg for the homepage hero")
+else:
+    fail("Stage 1 homepage hero approval/provenance is incomplete", repr(hero_evidence))
+stage1_hero = Path.home() / "pitch-pipeline" / expected_hero_path
+published_hero = PUBLIC / "assets/gallery_hero_3.jpg"
+if stage1_hero.is_file() and published_hero.is_file() and hashlib.sha256(stage1_hero.read_bytes()).digest() == hashlib.sha256(published_hero.read_bytes()).digest():
+    ok("published homepage hero bytes match the approved Stage 1 asset")
+else:
+    fail("published homepage hero bytes do not match approved Stage 1 asset")
+
 
 # ── 22. Original bright palette and prominent authorized logo concept ─────────
 print("\n[22] Brand palette and logo-concept prominence")
 build_source = (Path(__file__).parent / "build.py").read_text(encoding="utf-8")
-for color in ("#18B9DB", "#0094B8", "#0066B3", "#495167"):
+for color in ("#18B9DB", "#0094B8", "#1164AC", "#495167"):
     if color in build_source:
         ok(f"build.py: verified Stage 1 color {color} present")
     else:
@@ -683,6 +727,42 @@ if "width: clamp(190px, 24vw, 265px)" in build_source and 'class="logo-concept-i
     ok("build.py: new logo concept is prominently sized")
 else:
     fail("build.py: new logo concept is missing or undersized")
+
+exact_color_evidence = source.get("color_evidence", [])
+expected_exact_colors = {"#FFFFFF", "#2B2B2B", "#495167", "#1164AC"}
+observed_exact_colors = {item.get("value") for item in exact_color_evidence}
+if observed_exact_colors == expected_exact_colors:
+    ok("Stage 1 exact color evidence inventory is complete")
+else:
+    fail("Stage 1 exact color evidence inventory", repr(observed_exact_colors))
+for item in exact_color_evidence:
+    value = item.get("value", "")
+    evidence_path = Path.home() / "pitch-pipeline" / item.get("saved_source_path", "")
+    required_fields = (item.get("selector"), item.get("property"), item.get("intended_role"))
+    if evidence_path.is_file() and all(required_fields) and value in evidence_path.read_text(encoding="utf-8"):
+        ok(f"Stage 1 {value}: selector/property/path/role evidence verified")
+    else:
+        fail(f"Stage 1 {value}: incomplete or invalid exact color evidence")
+approx = source.get("approximate_color_evidence", [])
+if (
+    len(approx) == 1
+    and approx[0].get("values") == ["#18B9DB", "#0094B8"]
+    and "approximate and unverified" in approx[0].get("verification", "")
+):
+    ok("nav gradient remains explicitly approximate/unverified")
+else:
+    fail("nav gradient approximation status is missing or overstated")
+active_color_markers = {
+    "#FFFFFF": "--bg:        #FFFFFF;",
+    "#2B2B2B": "--footer:    #2B2B2B;",
+    "#495167": "--accent:    #495167;",
+    "#1164AC": "--text-blue: #1164AC;",
+}
+for color, marker in active_color_markers.items():
+    if marker in shared_css:
+        ok(f"generated shared CSS actively maps exact source color {color}")
+    else:
+        fail("generated shared CSS exact source color mapping missing", marker)
 
 
 # ── Summary ───────────────────────────────────────────────────────────────────
